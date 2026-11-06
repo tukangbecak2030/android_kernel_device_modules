@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
+#include <linux/vseq.h>
 #include "miwill.h"
 #include "redudancy.inc"
 
@@ -10,7 +11,7 @@ static void __exit miwill_red_cleanup_module(void)
 {
 	miwill_mode_unregister(&red_mode);
 }
-module_init(miwill_red_init_module);
+vseq_module_init(miwill_red_init_module);
 module_exit(miwill_red_cleanup_module);
 MODULE_LICENSE("GPL v2");
 MODULE_AUTHOR("Minjun Xi <ximinjun@xiaomi.com> ");
