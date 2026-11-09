@@ -99,3 +99,12 @@ out:
 	return ret;
 }
 EXPORT_SYMBOL_GPL(ufshcd_read_desc_param_sel);
+
+void ufshcd_xiaomi_config_sdev(struct scsi_device *sdev)
+{
+	if (sdev->lun == 2) {
+		ufs_xiaomi.lun2_sdev = sdev;
+		ufs_xiaomi.lun2_sdev_shadow = sdev;
+		complete(&ufs_xiaomi.ready);
+	}
+}
