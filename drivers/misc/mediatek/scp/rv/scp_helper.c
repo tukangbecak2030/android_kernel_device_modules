@@ -3438,6 +3438,11 @@ static int __init scp_init(void)
 		goto err;
 	}
 
+	if (!is_vmalloc_addr(SCP_TCM)) {
+		pr_notice("[SCP] scp sram pointer invalid, skip platform init\n");
+		goto err;
+	}
+
 #if SCP_BOOT_TIME_OUT_MONITOR
 	scp_ready_timer[SCP_A_ID].tid = SCP_A_TIMER;
 	timer_setup(&(scp_ready_timer[SCP_A_ID].tl), scp_wait_ready_timeout, 0);
