@@ -968,6 +968,12 @@ static int __gpufreq_pdrv_probe(struct platform_device *pdev)
 		goto done;
 	}
 
+	if (!gpufreq_shared_status_ready()) {
+		GPUFREQ_LOGE("gpufreq shared memory not ready, defer platform driver probe");
+		ret = -EPROBE_DEFER;
+		goto done;
+	}
+
 	/* init footprint */
 	__gpufreq_reset_footprint();
 

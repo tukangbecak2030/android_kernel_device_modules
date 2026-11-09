@@ -1784,6 +1784,12 @@ static void gpufreq_init_external_callback(void)
 #endif /* CONFIG_DEVAPC_ARCH_MULTI */
 }
 
+bool gpufreq_shared_status_ready(void)
+{
+	return g_shared_status != NULL;
+}
+EXPORT_SYMBOL(gpufreq_shared_status_ready);
+
 void gpufreq_register_gpufreq_fp(struct gpufreq_platform_fp *platform_fp)
 {
 	if (!platform_fp) {
