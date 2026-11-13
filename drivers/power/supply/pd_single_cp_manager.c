@@ -1543,17 +1543,17 @@ static int pdm_probe(struct platform_device *pdev)
 
 	if (!pdm_check_cp_dev(pdpm)) {
 		pdm_err("failed to check charger device\n");
-		return -ENODEV;
+		return -EPROBE_DEFER;
 	}
 
 	if (!pdm_check_psy(pdpm)) {
 		pdm_err("failed to check psy\n");
-		return -ENODEV;
+		return -EPROBE_DEFER;
 	}
 
     if (!pdm_check_votable(pdpm)) {
 		pdm_err("failed to check votable\n");
-		return -ENODEV;
+		return -EPROBE_DEFER;
 	}
 
 	if (gpio_is_valid(pdpm->vbus_control_gpio))
