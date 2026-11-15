@@ -304,6 +304,8 @@ struct mtk_mbox_device vcp_mboxdev = {
 	.recv_count = 0,
 	.send_count = 0,
 	.post_cb = (mbox_rx_cb_t)vcp_clr_spm_reg,
+	.has_irq_flags_override = true,
+	.irq_flags_override = IRQF_TRIGGER_NONE,
 };
 EXPORT_SYMBOL(vcp_mboxdev);
 

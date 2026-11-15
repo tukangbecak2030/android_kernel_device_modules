@@ -163,6 +163,8 @@ struct mtk_mbox_device {
 	mbox_rx_cb_t pre_cb;
 	mbox_rx_cb_t post_cb;
 	void *prdata;
+	bool has_irq_flags_override;
+	unsigned long irq_flags_override;
 	bool log_enable;
 };
 
