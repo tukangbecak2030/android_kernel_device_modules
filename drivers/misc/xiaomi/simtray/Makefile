@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: GPL-2.0
-obj-y += simtray.o
+obj-$(CONFIG_XIAOMI_SIMTRAY) += simtray.o
