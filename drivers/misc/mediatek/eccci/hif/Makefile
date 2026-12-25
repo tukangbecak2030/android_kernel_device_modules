@@ -40,10 +40,6 @@ endif
 
 obj-$(CONFIG_MTK_ECCCI_DRIVER) += ccci_dpmaif.o
 
-# ccci_cldma.ko
-ccci_cldma-y := ccci_cldma_plat.o ccci_hif_cldma.o
-obj-$(CONFIG_MTK_ECCCI_DRIVER) += ccci_cldma.o
-
 endif
 
 ifeq ($(CONFIG_MTK_ECCCI_DRIVER), y)

@@ -43,5 +43,7 @@ obj-$(CONFIG_MTK_WIFI_THERMAL) += wifi_cooling.o
 
 obj-$(CONFIG_MTK_FAN_THERMAL) += fan_cooling.o
 
-ccflags-$(CONFIG_MTK_CPU_ISOLATE_THERMAL) += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sched/core_ctl
+ifneq ($(filter y m,$(CONFIG_MTK_CPU_ISOLATE_THERMAL)),)
+ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sched/core_ctl
+endif
 obj-$(CONFIG_MTK_CPU_ISOLATE_THERMAL) += cpu_isolate_cooling.o

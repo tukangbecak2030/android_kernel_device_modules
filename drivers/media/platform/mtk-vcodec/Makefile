@@ -50,11 +50,14 @@ ifeq ($(CONFIG_VIDEO_MEDIATEK_VCODEC_V2),y)
 			v2/mtk_vcodec_dec_pm_plat.o \
 			v2/vcodec_dvfs.o
 
-	mtk-vcodec-enc-v2-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += \
+	mtk-vcodec-enc-v2-$(CONFIG_VIDEO_MEDIATEK_VCODEC_ENC_V2) += \
 			v2/mtk_vcodec_enc_pm_plat.o
+	ifeq ($(CONFIG_VIDEO_MEDIATEK_VCODEC_ENC_V2),m)
+		mtk-vcodec-enc-v2-m += v2/vcodec_dvfs.o
+	endif
 
 	mtk-vcodec-dec-v2-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += $(mtk-vcodec-dec-m) $(mtk-vcodec-dec-y)
-	mtk-vcodec-enc-v2-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += $(mtk-vcodec-enc-m) $(mtk-vcodec-enc-y)
+	mtk-vcodec-enc-v2-$(CONFIG_VIDEO_MEDIATEK_VCODEC_ENC_V2) += $(mtk-vcodec-enc-m) $(mtk-vcodec-enc-y)
 endif
 
 subdir-ccflags-y += -Werror

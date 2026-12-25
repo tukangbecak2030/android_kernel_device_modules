@@ -48,7 +48,7 @@ ccflags-y += -DCMDQ_DCACHE_INVAL
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += mtk-cmdq-drv-ext.o
 mtk-cmdq-drv-ext-y := mtk-cmdq-mailbox-ext.o mtk-cmdq-helper-ext.o cmdq-util.o
 
-ifeq ($(CONFIG_MTK_CMDQ_MBOX_EXT), y)
+ifneq ($(filter y m,$(CONFIG_MTK_CMDQ_MBOX_EXT)),)
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT_MT6768) += cmdq-platform-mt6768.o
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT_MT6761) += cmdq-platform-mt6761.o
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT_MT6765) += cmdq-platform-mt6765.o
