@@ -1015,7 +1015,6 @@ static void probe_android_rvh_set_user_nice(void *ignore, struct task_struct *p,
 	if ((*nice < MIN_NICE || *nice > MAX_NICE) && !task_turbo_nice(*nice))
 		return;
 
-
 	turbo_data = get_task_turbo_t(p);
 	/* for general use, backup it */
 	if (!task_turbo_nice(*nice))
@@ -1406,7 +1405,6 @@ int select_turbo_cpu(struct task_struct *p)
 
 	return target_cpu;
 }
-
 
 #if IS_ENABLED(CONFIG_ARM64)
 /**
@@ -2311,6 +2309,9 @@ static void tt_tick(void *data, struct rq *rq)
 	}
 }
 
+extern void (*mtk_sched_tt_select_task_rq_fair_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *target_cpu);
+
 static int __init init_task_turbo(void)
 {
 	if (MTK_TASK_DATA_ABSENT()) {
@@ -2454,6 +2455,7 @@ static int __init init_task_turbo(void)
 
 	extern void init_task_turbo_hook(void);
 	init_task_turbo_hook();
+	WRITE_ONCE(mtk_sched_tt_select_task_rq_fair_hook, tt_hook_select_task_rq_fair);
 
 failed:
 	if (ret)
@@ -2468,9 +2470,7 @@ register_failed:
 }
 static void  __exit exit_task_turbo(void)
 {
-	/*
-	 * vendor hook cannot unregister, please check vendor_hook.h
-	 */
+	WRITE_ONCE(mtk_sched_tt_select_task_rq_fair_hook, NULL);
 }
 vseq_module_init(init_task_turbo);
 module_exit(exit_task_turbo);

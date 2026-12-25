@@ -110,53 +110,100 @@ void sched_select_task_rq_fair_hook(void *ignore, struct task_struct *p,
 	*target_cpu = new_cpu;
 }
 
-extern void tt_hook_select_task_rq_fair(struct task_struct *p, int prev_cpu,
-		int sd_flag, int wake_flags, int *target_cpu);
-extern void metis_bridge_select_task_rq_fair(struct task_struct *p, int prev_cpu,
-		int sd_flag, int wake_flags, int *new_cpu);
-extern void metis_bridge_select_task_rq_rt(struct task_struct *p, int prev_cpu,
-		int sd_flag, int wake_flags, int *new_cpu);
-extern void metis_bridge_can_migrate_task(struct task_struct *p, int dst_cpu,
-		int *can_migrate);
-extern void qi_select_task_rq_rt(struct task_struct *p, int prev_cpu, int sd_flag,
-		int wake_flags, int *new_cpu);
+extern void (*mtk_sched_tt_select_task_rq_fair_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *target_cpu);
+void (*mtk_sched_tt_select_task_rq_fair_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *target_cpu);
+EXPORT_SYMBOL_GPL(mtk_sched_tt_select_task_rq_fair_hook);
+
+extern void (*mtk_sched_metis_select_task_rq_fair_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+void (*mtk_sched_metis_select_task_rq_fair_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+EXPORT_SYMBOL_GPL(mtk_sched_metis_select_task_rq_fair_hook);
+
+extern void (*mtk_sched_metis_select_task_rq_rt_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+void (*mtk_sched_metis_select_task_rq_rt_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+EXPORT_SYMBOL_GPL(mtk_sched_metis_select_task_rq_rt_hook);
+
+extern void (*mtk_sched_metis_can_migrate_task_hook)(struct task_struct *p,
+		int dst_cpu, int *can_migrate);
+void (*mtk_sched_metis_can_migrate_task_hook)(struct task_struct *p,
+		int dst_cpu, int *can_migrate);
+EXPORT_SYMBOL_GPL(mtk_sched_metis_can_migrate_task_hook);
+
+extern void (*mtk_sched_qi_select_task_rq_rt_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+void (*mtk_sched_qi_select_task_rq_rt_hook)(struct task_struct *p,
+		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu);
+EXPORT_SYMBOL_GPL(mtk_sched_qi_select_task_rq_rt_hook);
+
+extern void (*mtk_sched_wake_up_new_task_hook)(void *unused,
+		struct task_struct *task);
+void (*mtk_sched_wake_up_new_task_hook)(void *unused,
+		struct task_struct *task);
+EXPORT_SYMBOL_GPL(mtk_sched_wake_up_new_task_hook);
+
 extern void hook_rvh_can_migrate_task(void *data, struct task_struct *p,
 		int dst_cpu, int *can_migrate);
 
 static void mtk_eas_select_task_rq_fair(void *ignore, struct task_struct *p,
 		int prev_cpu, int sd_flag, int wake_flags, int *target_cpu)
 {
-	metis_bridge_select_task_rq_fair(p, prev_cpu, sd_flag, wake_flags, target_cpu);
-	tt_hook_select_task_rq_fair(p, prev_cpu, sd_flag, wake_flags, target_cpu);
+	void (*metis_cb)(struct task_struct *, int, int, int, int *) =
+		READ_ONCE(mtk_sched_metis_select_task_rq_fair_hook);
+	void (*tt_cb)(struct task_struct *, int, int, int, int *) =
+		READ_ONCE(mtk_sched_tt_select_task_rq_fair_hook);
+
+	if (metis_cb)
+		metis_cb(p, prev_cpu, sd_flag, wake_flags, target_cpu);
+	if (tt_cb)
+		tt_cb(p, prev_cpu, sd_flag, wake_flags, target_cpu);
 }
 
 static void mtk_eas_select_task_rq_rt(void *ignore, struct task_struct *p,
 		int prev_cpu, int sd_flag, int wake_flags, int *new_cpu)
 {
-	qi_select_task_rq_rt(p, prev_cpu, sd_flag, wake_flags, new_cpu);
-	metis_bridge_select_task_rq_rt(p, prev_cpu, sd_flag, wake_flags, new_cpu);
+	void (*qi_cb)(struct task_struct *, int, int, int, int *) =
+		READ_ONCE(mtk_sched_qi_select_task_rq_rt_hook);
+	void (*metis_cb)(struct task_struct *, int, int, int, int *) =
+		READ_ONCE(mtk_sched_metis_select_task_rq_rt_hook);
+
+	if (qi_cb)
+		qi_cb(p, prev_cpu, sd_flag, wake_flags, new_cpu);
+	if (metis_cb)
+		metis_cb(p, prev_cpu, sd_flag, wake_flags, new_cpu);
 }
 
 static void mtk_eas_can_migrate_task(void *ignore, struct task_struct *p,
 		int dst_cpu, int *can_migrate)
 {
+	void (*metis_cb)(struct task_struct *, int, int *) =
+		READ_ONCE(mtk_sched_metis_can_migrate_task_hook);
+
 	hook_rvh_can_migrate_task(ignore, p, dst_cpu, can_migrate);
-	metis_bridge_can_migrate_task(p, dst_cpu, can_migrate);
+	if (metis_cb)
+		metis_cb(p, dst_cpu, can_migrate);
 }
 
 extern void group_android_rvh_wake_up_new_task(void *unused, struct task_struct *new);
 extern void vip_new_tasks(void *unused, struct task_struct *new);
-extern void wake_up_new_task_hook(void *unused, struct task_struct *task);
 
 static void mtk_eas_wake_up_new_task(void *unused, struct task_struct *new)
 {
+	void (*wake_cb)(void *, struct task_struct *) =
+		READ_ONCE(mtk_sched_wake_up_new_task_hook);
+
 #if IS_ENABLED(CONFIG_MTK_SCHED_GROUP_AWARE)
 	group_android_rvh_wake_up_new_task(unused, new);
 #endif
 #if IS_ENABLED(CONFIG_MTK_SCHED_VIP_TASK)
 	vip_new_tasks(unused, new);
 #endif
-	wake_up_new_task_hook(unused, new);
+	if (wake_cb)
+		wake_cb(unused, new);
 }
 
 static void sched_rq_load_hook(void *data, struct cfs_rq *rq)
@@ -340,7 +387,9 @@ static void mtk_post_init_entity_util_avg(void *data, struct sched_entity *se)
 	}
 }
 
-extern bool (*game_migt_should_skip_affinity_task_hook)(void);
+extern bool (*mtk_sched_migt_skip_affinity_hook)(void);
+bool (*mtk_sched_migt_skip_affinity_hook)(void);
+EXPORT_SYMBOL_GPL(mtk_sched_migt_skip_affinity_hook);
 
 static void mtk_set_cpus_allowed_ptr(void *data, struct task_struct *p,
 	struct affinity_context *ctx, bool *skip_user_ptr)
@@ -362,7 +411,7 @@ static void mtk_set_cpus_allowed_ptr(void *data, struct task_struct *p,
 		!(ctx->flags & (SCA_USER | SCA_MIGRATE_ENABLE | SCA_MIGRATE_DISABLE)) &&
 		cpumask_intersects(ctx->new_mask, p->user_cpus_ptr)) {
 		bool (*migt_skip_affinity)(void) =
-			READ_ONCE(game_migt_should_skip_affinity_task_hook);
+			READ_ONCE(mtk_sched_migt_skip_affinity_hook);
 
 		if (migt_skip_affinity && migt_skip_affinity())
 			return;
