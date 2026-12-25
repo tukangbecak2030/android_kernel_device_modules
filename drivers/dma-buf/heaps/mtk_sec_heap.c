@@ -2322,4 +2322,5 @@ MODULE_SOFTDEP("pre: apusys");
 vseq_module_init(mtk_sec_heap_init);
 module_exit(mtk_sec_heap_exit);
 MODULE_IMPORT_NS("DMA_BUF");
+MODULE_IMPORT_NS("DMA_BUF_HEAP");
 MODULE_LICENSE("GPL v2");
