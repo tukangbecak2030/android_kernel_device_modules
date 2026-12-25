@@ -12,6 +12,10 @@
 #include "mtk_bp_thl.h"
 #include "../../../gpu/mediatek/gpufreq/v2/include/gpufreq_v2.h"
 
+/* Define tracepoints when built as a standalone module (matches mtk_cpu_power_throttling.c). */
+#if !IS_BUILTIN(CONFIG_MTK_GPU_POWER_THROTTLING)
+#define CREATE_TRACE_POINTS
+#endif
 #include "mtk_low_battery_throttling_trace.h"
 
 #define GPU_LIMIT_FREQ 981000

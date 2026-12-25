@@ -15,7 +15,9 @@
 #include <linux/thermal.h>
 #include <linux/workqueue.h>
 
+#if IS_BUILTIN(CONFIG_XIAOMI_BOOTMONITOR)
 extern bool bm_boot_completed;
+#endif
 
 #define RBB_NR_CLUSTER	3
 #define RBB_TICK_MS	150
@@ -261,11 +263,13 @@ static void rbb_tick(struct work_struct *work)
 		goto out;
 	}
 
+#if IS_BUILTIN(CONFIG_XIAOMI_BOOTMONITOR)
 	if (READ_ONCE(bm_boot_completed)) {
 		rbb_goto_level(RBB_RELEASED, "boot done");
 		rbb_state = RBB_DONE;
 		goto out;
 	}
+#endif
 
 	temp = rbb_read_temp();
 	rbb_last_temp = temp;
