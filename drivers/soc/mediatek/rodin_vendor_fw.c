@@ -8,12 +8,67 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/namei.h>
+#include <linux/of.h>
 #include <linux/printk.h>
 #include <linux/rodin_vendor_fw.h>
+#include <linux/string.h>
 #include <linux/workqueue.h>
 
 #define RODIN_FW_GATE_POLL_MS		250U
 #define RODIN_FW_GATE_TIMEOUT_MS	30000U
+
+static bool rodin_is_recovery_boot(void)
+{
+	static int cached = -1;
+	struct device_node *np;
+	const char *bootargs;
+	const u32 *val;
+	const struct {
+		u32 size;
+		u32 tag;
+		u32 bootmode;
+		u32 boottype;
+	} *tag;
+	int len = 0;
+
+	if (cached >= 0)
+		return cached == 1;
+
+	cached = 0;
+	np = of_find_node_by_path("/chosen");
+	if (!np)
+		np = of_find_node_by_path("/chosen@0");
+	if (!np)
+		return false;
+
+	tag = of_get_property(np, "atag,boot", &len);
+	if (tag && len >= (int)sizeof(*tag) && tag->bootmode == 2) {
+		cached = 1;
+		goto out;
+	}
+
+	val = of_get_property(np, "bootmode", &len);
+	if (val && len >= (int)sizeof(*val) && be32_to_cpup(val) == 2) {
+		cached = 1;
+		goto out;
+	}
+
+	val = of_get_property(np, "mediatek,boot_mode", &len);
+	if (val && len >= (int)sizeof(*val) && be32_to_cpup(val) == 2) {
+		cached = 1;
+		goto out;
+	}
+
+	bootargs = of_get_property(np, "bootargs", NULL);
+	if (bootargs && (strstr(bootargs, "androidboot.mode=recovery") ||
+			 strstr(bootargs, "bootmode=recovery") ||
+			 strstr(bootargs, "bootmode=2")))
+		cached = 1;
+
+out:
+	of_node_put(np);
+	return cached == 1;
+}
 
 enum rodin_fw_gate_state {
 	RODIN_FW_GATE_CLOSED = 0,
@@ -86,6 +141,14 @@ static void rodin_fw_gate_start(void)
 
 	if (atomic_read(&rodin_fw_gate_state) != RODIN_FW_GATE_CLOSED)
 		goto out;
+
+	if (rodin_is_recovery_boot()) {
+		atomic_set(&rodin_fw_gate_state, RODIN_FW_GATE_GAVE_UP);
+		pr_info("rodin_vendor_fw: recovery boot detected, skipping %s wait\n",
+			rodin_fw_gate_path);
+		complete_all(&rodin_fw_gate_done);
+		goto out;
+	}
 
 	rodin_fw_gate_wq = alloc_ordered_workqueue("rodin_fw_gate", 0);
 	if (!rodin_fw_gate_wq) {

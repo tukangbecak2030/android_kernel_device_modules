@@ -14,6 +14,7 @@
  * General Public License for more details.
  *
  */
+#include <linux/rodin_vendor_fw.h>
 #include "goodix_ts_core.h"
 
 #define BUS_TYPE_SPI					1
@@ -1236,26 +1237,34 @@ static void goodix_fw_sysfs_remove(void)
 static int goodix_request_firmware(struct firmware_data *fw_data,
 				const char *name)
 {
-#define GOODIX_FW_REQ_RETRY     30
-#define GOODIX_FW_REQ_RETRY_MS  2000
+#define GOODIX_FW_FALLBACK_RETRY	3
+#define GOODIX_FW_FALLBACK_RETRY_MS	200
 
 	struct fw_update_ctrl *fw_ctrl =
 		container_of(fw_data, struct fw_update_ctrl, fw_data);
 	struct device *dev = &(fw_ctrl->core_data->pdev->dev);
 	int r;
-	int retry = GOODIX_FW_REQ_RETRY;
+	int retry;
+	bool gate_open;
 
 	ts_info("Request firmware image [%s]", name);
+
+	gate_open = (rodin_vendor_fw_wait() == 0);
+	retry = gate_open ? GOODIX_FW_FALLBACK_RETRY : 1;
 
 	while (retry--) {
 		r = request_firmware(&fw_data->firmware, name, dev);
 		if (!r)
 			break;
-		ts_info("get fw bin retry:[%d]", GOODIX_FW_REQ_RETRY - retry);
-		msleep(GOODIX_FW_REQ_RETRY_MS);
+		if (!retry)
+			break;
+		ts_info("get fw bin retry:[%d]",
+			GOODIX_FW_FALLBACK_RETRY - retry);
+		msleep(GOODIX_FW_FALLBACK_RETRY_MS);
 	}
-	if (retry < 0) {
-		ts_err("Firmware image [%s] not available,errno:%d", name, r);
+	if (r) {
+		ts_err("Firmware image [%s] not available,errno:%d (fw gate %s)",
+		       name, r, gate_open ? "open" : "gave up");
 		return r;
 	}
 

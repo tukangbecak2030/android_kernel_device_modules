@@ -2079,7 +2079,10 @@ static void fts_fwupg_retry_workfn(struct work_struct *work)
      * hand back to fwupg_work for the first real request.  The 30x2s
      * retry loop below still covers files that are genuinely missing.
      */
-    rodin_vendor_fw_wait();
+    if (rodin_vendor_fw_wait() < 0) {
+        FTS_INFO("vendor fw gate unavailable, stopping fwupg retries");
+        return;
+    }
     queue_work(upg->ts_data->ts_workqueue, &upg->ts_data->fwupg_work);
 }
 

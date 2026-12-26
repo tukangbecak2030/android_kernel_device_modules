@@ -119,7 +119,7 @@ static int goodix_read_cfg_bin(struct device *dev, const char *cfg_name,
 
 	while (try_cnt--) {
 		ret = request_firmware(&firmware, cfg_name, dev);
-		if (!ret)
+		if (!ret || !try_cnt)
 			break;
 		ts_info("get cfg bin retry:[%d]",
 			GOODIX_FW_FALLBACK_RETRY - try_cnt);
