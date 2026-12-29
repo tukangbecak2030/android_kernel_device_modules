@@ -38,6 +38,7 @@
 #define GOODIX_GESTURE_FOD_OFFSET   17
 
 static bool module_initialized;
+static bool gesture_irq_wake_enabled;
 
 #define IRQ_EVENT_HEAD_LEN          8
 #define FOD_EVENT_LEN               10
@@ -280,7 +281,8 @@ int gsx_gesture_before_suspend(struct goodix_ts_core *cd)
 	if (goodix_scp_tp_mistouch_close) {
 		ts_info("enable AP gesture irq");
 		hw_ops->irq_enable(cd, true);
-		enable_irq_wake(cd->irq);
+		if (!gesture_irq_wake_enabled && !enable_irq_wake(cd->irq))
+			gesture_irq_wake_enabled = true;
 	}
 
 	return EVT_CANCEL_SUSPEND;
@@ -290,7 +292,10 @@ int gsx_gesture_before_resume(struct goodix_ts_core *cd)
 {
 	const struct goodix_ts_hw_ops *hw_ops = cd->hw_ops;
 	hw_ops->irq_enable(cd, false);
-	disable_irq_wake(cd->irq);
+	if (gesture_irq_wake_enabled) {
+		disable_irq_wake(cd->irq);
+		gesture_irq_wake_enabled = false;
+	}
 	hw_ops->resume(cd);
 
 	//if (cd->low_attn_status) {
@@ -323,5 +328,6 @@ void gesture_module_exit(void)
 	if (!module_initialized)
 		return;
 
+	gesture_irq_wake_enabled = false;
 	module_initialized = false;
 }
