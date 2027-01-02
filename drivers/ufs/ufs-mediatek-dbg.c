@@ -24,7 +24,7 @@
 #include <linux/sysfs.h>
 #include <linux/tracepoint.h>
 #include <sched/sched.h>
-#include "governor.h"
+#include <linux/devfreq-governor.h>
 #include "ufshcd-priv.h"
 #include <ufs/ufshcd.h>
 #if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
@@ -504,7 +504,6 @@ static void probe_android_vh_ufs_send_tm_command(void *data, struct ufs_hba *hba
 }
 
 static void cmd_hist_add_dev_cmd(struct ufs_hba *hba,
-				 struct ufshcd_lrb *lrbp,
 				 enum cmd_hist_event event)
 {
 	int ptr;
@@ -517,7 +516,7 @@ static void cmd_hist_add_dev_cmd(struct ufs_hba *hba,
 	if (hba->dev_cmd.type == DEV_CMD_TYPE_NOP)
 		return;
 
-	cmd_hist[ptr].cmd.dev.tag = lrbp->task_tag;
+	cmd_hist[ptr].cmd.dev.tag = hba->reserved_slot;
 	cmd_hist[ptr].seq_no = cmd_hist_cnt;
 	cmd_hist[ptr].cmd.dev.opcode =
 		hba->dev_cmd.query.request.upiu_req.opcode;
@@ -535,27 +534,27 @@ static void cmd_hist_add_dev_cmd(struct ufs_hba *hba,
 }
 
 static void probe_android_vh_ufs_send_command(void *data, struct ufs_hba *hba,
-					      struct ufshcd_lrb *lrbp)
+					      struct scsi_cmnd *cmd)
 {
 	if (!cmd_hist_enabled)
 		return;
 
-	if (lrbp->cmd)
+	if (ufshcd_is_scsi_cmd(cmd))
 		return;
 
-	cmd_hist_add_dev_cmd(hba, lrbp, CMD_DEV_SEND);
+	cmd_hist_add_dev_cmd(hba, CMD_DEV_SEND);
 }
 
 static void probe_android_vh_ufs_compl_command(void *data, struct ufs_hba *hba,
-					      struct ufshcd_lrb *lrbp)
+					      struct scsi_cmnd *cmd)
 {
 	if (!cmd_hist_enabled)
 		return;
 
-	if (lrbp->cmd)
+	if (ufshcd_is_scsi_cmd(cmd))
 		return;
 
-	cmd_hist_add_dev_cmd(hba, lrbp, CMD_DEV_COMPLETED);
+	cmd_hist_add_dev_cmd(hba, CMD_DEV_COMPLETED);
 }
 
 static void probe_ufshcd_command(void *data, struct scsi_device *sdev,

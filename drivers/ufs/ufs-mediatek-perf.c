@@ -1150,20 +1150,18 @@ static void ufs_mtk_trace_vh_send_command(void *data, struct ufs_hba *hba, struc
 
 }
 
-static void ufs_mtk_trace_vh_compl_command(void *data, struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
+static void ufs_mtk_trace_vh_compl_command(void *data, struct ufs_hba *hba, struct scsi_cmnd *cmd)
 {
-	struct scsi_cmnd *cmd = lrbp->cmd;
-
-	if (!cmd)
+	if (!ufshcd_is_scsi_cmd(cmd))
 		return;
 
 	ufs_mtk_perf_heurisic_req_done(hba, cmd);
 
 #if IS_ENABLED(CONFIG_DEVICE_MODULES_RPMB)
-	ufs_rpmb_vh_compl_command(hba, lrbp);
+	ufs_rpmb_vh_compl_command(hba, cmd);
 #endif
 
-	ufs_mtk_btag_compl_command(hba, lrbp);
+	ufs_mtk_btag_compl_command(hba, cmd);
 }
 
 static void ufs_mtk_trace_vh_send_command_post_change(void *data, struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
