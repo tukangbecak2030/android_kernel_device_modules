@@ -2763,6 +2763,8 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 	if (ret < 0) {
 		DDPPR_ERR("%s: failed to attach dsi\n", __func__);
 		drm_panel_remove(&ctx_dsi->panel);
+		mtk_drm_lcm_dsi_deinit_ctx();
+		return ret;
 	}
 
 	mtk_panel_tch_handle_reg(&ctx_dsi->panel);
@@ -2773,7 +2775,9 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 	if (ret < 0) {
 		DDPPR_ERR("%s, %d, creat ext failed, %d\n",
 			__func__, __LINE__, ret);
-		ctx_dsi = NULL;
+		mipi_dsi_detach(dsi_dev);
+		drm_panel_remove(&ctx_dsi->panel);
+		mtk_drm_lcm_dsi_deinit_ctx();
 		return ret;
 	}
 	check_is_need_fake_resolution(dev);
