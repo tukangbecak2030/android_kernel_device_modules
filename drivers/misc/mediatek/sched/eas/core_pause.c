@@ -404,7 +404,7 @@ int sched_pause_cpu(int cpu)
 	}
 
 	/* Prevent to pause the last 32 bit CPU */
-	if (cpu_dev->offline_disabled == true) {
+	if (dev_offline_disabled(cpu_dev)) {
 		err = -EBUSY;
 		return err;
 	}

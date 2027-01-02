@@ -1203,7 +1203,7 @@ static unsigned long cpu_load(struct rq *rq)
 static void update_cfs_rq_h_load(struct cfs_rq *cfs_rq)
 {
 	struct rq *rq = rq_of(cfs_rq);
-	struct sched_entity *se = cfs_rq->tg->se[cpu_of(rq)];
+	struct sched_entity *se = tg_se(cfs_rq->tg, cpu_of(rq));
 	unsigned long now = jiffies;
 	unsigned long load;
 
@@ -2487,7 +2487,7 @@ static struct task_struct *detach_a_hint_task(struct rq *src_rq, int dst_cpu)
 	lockdep_assert_rq_held(src_rq);
 
 	rcu_read_lock();
-	in_many_heavy_tasks = READ_ONCE(rd->android_vendor_data1);
+	in_many_heavy_tasks = false;
 	src_capacity = arch_scale_cpu_capacity(src_rq->cpu);
 	dst_capacity = cpu_cap_ceiling(dst_cpu);
 	list_for_each_entry_reverse(p,
