@@ -1319,7 +1319,7 @@ static int pmic_auxadc_resume(struct platform_device *pdev)
 	return 0;
 }
 
-static int auxadc_suspend_enter(void)
+static int auxadc_suspend_enter(void *data)
 {
 	auxadc_cali_imix_r(NULL);
 #if AUXADC_DEBUG
@@ -1329,8 +1329,12 @@ static int auxadc_suspend_enter(void)
 	return 0;
 }
 
-static struct syscore_ops auxadc_syscore_ops = {
+static const struct syscore_ops auxadc_syscore_ops = {
 	.suspend = auxadc_suspend_enter,
+};
+
+static struct syscore auxadc_syscore = {
+	.ops = &auxadc_syscore_ops,
 };
 
 static int auxadc_get_data_from_dt(struct mt635x_auxadc_device *adc_dev,
@@ -1462,7 +1466,7 @@ static int mt635x_auxadc_probe(struct platform_device *pdev)
 		dev_notice(&pdev->dev, "failed to register iio device!\n");
 		return ret;
 	}
-	register_syscore_ops(&auxadc_syscore_ops);
+	register_syscore(&auxadc_syscore);
 #if AUXADC_DEBUG
 	switch (chip->chip_id) {
 	case MT6357_CHIP_ID:
