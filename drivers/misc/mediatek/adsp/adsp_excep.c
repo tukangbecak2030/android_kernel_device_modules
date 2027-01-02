@@ -112,7 +112,8 @@ static u32 write_mem_header(void *buf, size_t size, const char *mem_name, u32 me
 
 	hd.magic = ADSP_MAGIC_PATTERN;
 	hd.size = mem_size;
-	strncpy(hd.name, mem_name, sizeof(hd.name));
+	memcpy_and_pad(hd.name, sizeof(hd.name), mem_name,
+		       strnlen(mem_name, sizeof(hd.name)), 0);
 	memcpy(buf, &hd, sizeof(hd));
 
 	return sizeof(hd);
