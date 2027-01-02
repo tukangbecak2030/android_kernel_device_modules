@@ -2354,7 +2354,7 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
             FTS_INFO("invalied avdd name length: %ld > %ld",
                      strlen(name), sizeof(pdata->avdd_reg_name));
         else
-            strncpy(pdata->avdd_reg_name, name, sizeof(pdata->avdd_reg_name));
+	    strscpy(pdata->avdd_reg_name, name, sizeof(pdata->avdd_reg_name));
     }
 
     memset(pdata->iovdd_reg_name, 0, sizeof(pdata->iovdd_reg_name));
@@ -2365,7 +2365,7 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
             FTS_INFO("invalied iovdd name length: %ld > %ld",
                      strlen(name), sizeof(pdata->iovdd_reg_name));
         else
-            strncpy(pdata->iovdd_reg_name, name, sizeof(pdata->iovdd_reg_name));
+	    strscpy(pdata->iovdd_reg_name, name, sizeof(pdata->iovdd_reg_name));
     }
 
     ret = of_property_read_u32(np, "focaltech,super-resolution-factors", &temp_val);
@@ -4683,7 +4683,7 @@ if (ts_data->fts_tp_class == NULL) {
 #ifdef FTS_XIAOMI_TOUCHFEATURE
 	ts_data->fts_tp_class = get_xiaomi_touch_class_common();
 #else
-	ts_data->fts_tp_class = class_create(THIS_MODULE, "touch");
+	ts_data->fts_tp_class = class_create("touch");
 #endif
 }
 

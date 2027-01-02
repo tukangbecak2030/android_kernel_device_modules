@@ -1385,7 +1385,7 @@ static int goodix_parse_dt(struct device_node *node,
 	if (!r) {
 		ts_info("avdd name from dt: %s", name_tmp);
 		if (strlen(name_tmp) < sizeof(board_data->avdd_name))
-			strncpy(board_data->avdd_name,
+			strscpy(board_data->avdd_name,
 				name_tmp, sizeof(board_data->avdd_name));
 		else
 			ts_info("invalied avdd name length: %ld > %ld",
@@ -1398,7 +1398,7 @@ static int goodix_parse_dt(struct device_node *node,
 	if (!r) {
 		ts_info("iovdd name from dt: %s", name_tmp);
 		if (strlen(name_tmp) < sizeof(board_data->iovdd_name))
-			strncpy(board_data->iovdd_name,
+			strscpy(board_data->iovdd_name,
 				name_tmp, sizeof(board_data->iovdd_name));
 		else
 			ts_info("invalied iovdd name length: %ld > %ld",
@@ -1410,20 +1410,21 @@ static int goodix_parse_dt(struct device_node *node,
 	r = of_property_read_string(node, "goodix,firmware-name", &name_tmp);
 	if (!r) {
 		ts_info("firmware name from dt: %s", name_tmp);
-		strncpy(board_data->fw, name_tmp, sizeof(board_data->fw));
+		strscpy(board_data->fw, name_tmp, sizeof(board_data->fw));
 	} else {
 		ts_info("can't find firmware name, use default: %s", TS_DEFAULT_FIRMWARE);
-		strncpy(board_data->fw_name, TS_DEFAULT_FIRMWARE, sizeof(board_data->fw_name));
+		strscpy(board_data->fw_name, TS_DEFAULT_FIRMWARE, sizeof(board_data->fw_name));
 	}
 
 	/* get config file name */
 	r = of_property_read_string(node, "goodix,config-name", &name_tmp);
 	if (!r) {
 		ts_info("config name from dt: %s", name_tmp);
-		strncpy(board_data->cfg_bin, name_tmp, sizeof(board_data->cfg_bin));
+		strscpy(board_data->cfg_bin, name_tmp, sizeof(board_data->cfg_bin));
 	} else {
 		ts_info("can't find config name, use default: %s", TS_DEFAULT_CFG_BIN);
-		strncpy(board_data->cfg_bin_name, TS_DEFAULT_CFG_BIN, sizeof(board_data->cfg_bin_name));
+		strscpy(board_data->cfg_bin_name, TS_DEFAULT_CFG_BIN,
+			sizeof(board_data->cfg_bin_name));
 	}
 
 	r = of_property_count_u32_elems(node, "goodix,touch-expert-array");
@@ -3225,12 +3226,12 @@ static int goodix_match_panel(struct goodix_ts_core *cd)
 
 	snprintf(name_buf, GOODIX_MAX_STR_LABLE_LEN, "%s.bin", cd->board_data.cfg_bin);
 
-	strncpy(cd->board_data.cfg_bin_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
+	strscpy(cd->board_data.cfg_bin_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
 
 	snprintf(name_buf, GOODIX_MAX_STR_LABLE_LEN, "%s.bin", cd->board_data.fw);
-	strncpy(cd->board_data.fw_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
+	strscpy(cd->board_data.fw_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
 
-	strncpy(cd->board_data.limit_csv_name, TS_DEFAULT_LIMIT_CSV, GOODIX_MAX_STR_LABLE_LEN);
+	strscpy(cd->board_data.limit_csv_name, TS_DEFAULT_LIMIT_CSV, GOODIX_MAX_STR_LABLE_LEN);
 
 	return 0;
 }
@@ -3724,7 +3725,7 @@ static int goodix_update_cfg(struct goodix_ts_core *cd, bool enable) {
 	} else {
 		snprintf(name_buf, GOODIX_MAX_STR_LABLE_LEN, "%s_SelfDis.bin", cd->board_data.cfg_bin);
 	}
-	strncpy(cd->board_data.cfg_bin_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
+	strscpy(cd->board_data.cfg_bin_name, name_buf, GOODIX_MAX_STR_LABLE_LEN);
 	ts_info("config name from: %s", cd->board_data.cfg_bin_name);
 
 	ret = goodix_get_config_proc(cd);
@@ -4190,7 +4191,7 @@ static int goodix_start_later_init(struct goodix_ts_core *ts_core)
 #ifdef GOODIX_XIAOMI_TOUCHFEATURE
 		cd->goodix_tp_class = get_xiaomi_touch_class_common();
 #else
-		cd->goodix_tp_class = class_create(THIS_MODULE, "touch");
+		cd->goodix_tp_class = class_create("touch");
 #endif
 	}
 

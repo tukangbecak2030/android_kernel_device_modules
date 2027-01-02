@@ -191,7 +191,7 @@ static int scp_tp_ipi_handler(unsigned int ipi_id, void *prdata, void *data,
 		memcpy(scp_tp_param.gesture_data,
 		       (void *)(ddr_virt_addr + 0x30),
 		       scp_tp_param.gesture_len);
-		queue_work(system_wq, &scp_tp_gesture_process_work);
+		queue_work(system_percpu_wq, &scp_tp_gesture_process_work);
 		break;
 
 	case 0x13:

@@ -194,7 +194,7 @@ static int fts_scp_tp_ipi_handler(unsigned int ipi_id, void *prdata, void *data,
 		memcpy(fts_scp_tp_param.gesture_data,
 		       (void *)(fts_ddr_virt_addr + 0x30),
 		       fts_scp_tp_param.gesture_len);
-		queue_work(system_wq, &fts_scp_tp_gesture_process_work);
+		queue_work(system_percpu_wq, &fts_scp_tp_gesture_process_work);
 		break;
 
 	case 0x13:	/* CMD_SCP2AP_GETPARAM */
