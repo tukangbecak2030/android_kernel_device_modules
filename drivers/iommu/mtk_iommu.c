@@ -275,6 +275,7 @@ static const char *IOMMU_BANKS_PROP_NAME = "mediatek,iommu_banks";
 static const char *IOMMU_BANKS_PROP_NAME_v2 = "mediatek,iommu-banks";
 
 static int mtk_iommu_hw_init(struct mtk_iommu_data *data);
+static void mtk_iommu_apu_replay(struct mtk_iommu_data *data);
 
 #define MTK_IOMMU_TLB_ADDR(iova) ({					\
 	dma_addr_t _addr = iova;					\
@@ -2435,6 +2436,11 @@ static int mtk_iommu_pm_status_update(u32 type, u32 id, bool pm_sta)
 	apu_pm_sta[id] = (pm_sta ? POWER_ON_STA : POWER_OFF_STA);
 	spin_unlock_irqrestore(&data->tlb_lock, flags);
 
+	if (pm_sta) {
+		mtk_iommu_apu_replay(data);
+		mtk_iommu_tlb_flush(data, false);
+	}
+
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
 	iommu_ids = MTK_IOMMU_ID_FLAG(data->plat_data->iommu_type,
 				      data->plat_data->iommu_id);
@@ -3337,6 +3343,22 @@ static int mtk_iommu_hw_suspend(struct device *dev)
 	return 0;
 }
 
+static void mtk_iommu_apu_replay(struct mtk_iommu_data *data)
+{
+	if (!data->m4u_dom ||
+	    readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR) ==
+		    data->m4u_dom->cfg.arm_v7s_cfg.ttbr)
+		return;
+
+	mtk_iommu_hw_init(data);
+	writel(data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
+	       data->base + REG_MMU_PT_BASE_ADDR);
+	pr_info("%s, (%d,%d) pgtable:0x%x -- 0x%x\n", __func__,
+		data->plat_data->iommu_type, data->plat_data->iommu_id,
+		data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
+		readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR));
+}
+
 static int mtk_iommu_hw_resume(struct device *dev)
 {
 	struct mtk_iommu_data *data = dev_get_drvdata(dev);
@@ -3346,8 +3368,10 @@ static int mtk_iommu_hw_resume(struct device *dev)
 	int ret;
 
 	if (MTK_IOMMU_HAS_FLAG(data->plat_data, PM_OPS_SKIP)) {
-		if (data->plat_data->iommu_type == APU_IOMMU)
+		if (data->plat_data->iommu_type == APU_IOMMU) {
+			mtk_iommu_apu_replay(data);
 			mtk_iommu_tlb_flush(data, false);
+		}
 		return 0;
 	}
 
