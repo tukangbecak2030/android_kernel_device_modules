@@ -310,7 +310,8 @@ static int mcupm_map_memory_region(void)
 
 	return 0;
 }
-static int __init mcupm_reserve_mem_of_init(struct reserved_mem *rmem)
+static int __init mcupm_reserve_mem_of_init(unsigned long fdt_node,
+					    struct reserved_mem *rmem)
 {
 	unsigned int id;
 	phys_addr_t accumlate_memory_size = 0;
@@ -360,8 +361,12 @@ static int __init mcupm_reserve_mem_of_init(struct reserved_mem *rmem)
 #endif
 	return 0;
 }
+static const struct reserved_mem_ops mcupm_reservedmem_ops = {
+	.node_init = mcupm_reserve_mem_of_init,
+};
+
 RESERVEDMEM_OF_DECLARE(mcupm_reservedmem, MCUPM_MEM_RESERVED_KEY,
-	mcupm_reserve_mem_of_init);
+		       &mcupm_reservedmem_ops);
 
 static int __maybe_unused mcupm_reserve_memory_init(void)
 {
