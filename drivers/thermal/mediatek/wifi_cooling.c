@@ -121,20 +121,12 @@ static int wifi_cooling_probe(struct platform_device *pdev)
 	struct thermal_cooling_device *cdev;
 	struct wifi_cooling_device *wifi_cdev;
 	struct device_node *np = pdev->dev.of_node;
-	unsigned int len;
 
 	wifi_cdev = devm_kzalloc(dev, sizeof(*wifi_cdev), GFP_KERNEL);
 	if (!wifi_cdev)
 		return -ENOMEM;
 
-	len = (strlen(np->name) > MAX_WIFI_COOLER_NAME_LEN) ?
-		MAX_WIFI_COOLER_NAME_LEN : strlen(np->name);
-
-	if (len == MAX_WIFI_COOLER_NAME_LEN)
-		len--;
-
-	strncpy(wifi_cdev->name, np->name, len);
-	wifi_cdev->name[len] = '\0';
+	strscpy(wifi_cdev->name, np->name, sizeof(wifi_cdev->name));
 
 	wifi_cdev->target_state = WIFI_COOLING_UNLIMITED_STATE;
 	wifi_cdev->max_state = WIFI_COOLING_MAX_STATE;
