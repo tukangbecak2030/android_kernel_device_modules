@@ -2677,6 +2677,8 @@ static void mtk_dsi_ps_control_vact(struct mtk_dsi *dsi)
 			case MIPI_DSI_FMT_RGB565:
 				SET_VAL_MASK(value, mask, 0, DSI_PS_SEL);
 				break;
+			default:
+				break;
 			}
 			ps_wc = width * dsi_buf_bpp;
 			/* set DSI 10bit out */
