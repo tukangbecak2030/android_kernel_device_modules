@@ -154,9 +154,11 @@ struct mtk_tg {
 	struct vip_task_group vtg;
 };
 
+#define MTK_TASK_STRUCT_VENDOR_SIZE_MAX 512
+
 #define MTK_VENDOR_DATA_SIZE_MAX_TEST(mstruct) \
-	static_assert(sizeof(mstruct) <= CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX, \
-		      #mstruct " exceeds CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX")
+	static_assert(sizeof(mstruct) <= MTK_TASK_STRUCT_VENDOR_SIZE_MAX, \
+		      #mstruct " exceeds MTK_TASK_STRUCT_VENDOR_SIZE_MAX")
 
 MTK_VENDOR_DATA_SIZE_MAX_TEST(struct mtk_task);
 
@@ -185,7 +187,7 @@ do {												\
 	       (tag), arch_task_struct_size,				\
 	       (int)(sizeof(struct task_struct) + sizeof(struct mtk_task)),\
 	       (int)(sizeof(struct task_struct) + sizeof(struct mtk_task)),\
-	       CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX);		\
+	       MTK_TASK_STRUCT_VENDOR_SIZE_MAX);			\
 } while (0)
 
 struct sugov_rq_data {
