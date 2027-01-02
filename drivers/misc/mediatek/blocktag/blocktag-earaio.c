@@ -509,7 +509,7 @@ static int mtk_btag_earaio_ctrl_sub_show(struct seq_file *s, void *data)
 
 	btag = mtk_btag_find_by_type(earaio_ctrl.mictx_id.storage);
 	if (btag)
-		strncpy(name, btag->name, BTAG_NAME_LEN - 1);
+		strscpy(name, btag->name, sizeof(name));
 
 	seq_puts(s, "<MTK EARA-IO Control Unit>\n");
 	seq_printf(s, "Monitor Storage Type: %s\n", name);
@@ -618,7 +618,8 @@ void mtk_btag_earaio_init_mictx(
 		earaio_ctrl.seq_w_threshold = THRESHOLD_MAX;
 		earaio_ctrl.fuse_threshold = THRESHOLD_MAX;
 		earaio_ctrl.mictx_id.storage = storage_type;
-		strncpy(earaio_ctrl.mictx_id.name, "earaio", BTAG_NAME_LEN - 1);
+		strscpy(earaio_ctrl.mictx_id.name, "earaio",
+			sizeof(earaio_ctrl.mictx_id.name));
 	}
 
 	/* Enable mictx by default if EARA-IO is enabled*/
