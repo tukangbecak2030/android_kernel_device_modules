@@ -2656,3 +2656,4 @@ MODULE_AUTHOR("Gene Chen <gene_chen@richtek.com>");
 MODULE_DESCRIPTION("MT6375 USB Type-C Port Controller Interface Driver");
 MODULE_LICENSE("GPL v2");
 MODULE_VERSION("1.0.3");
+MODULE_IMPORT_NS("IIO_CONSUMER");

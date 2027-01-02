@@ -881,7 +881,7 @@ static void mtk_charger_start_timer(struct mtk_charger *info)
 
 	chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
 		info->endtime.tv_sec, info->endtime.tv_nsec);
-	alarm_start(&info->charger_timer, ktime);
+	alarm_start_timer(&info->charger_timer, ktime, false);
 }
 
 static void check_battery_exist(struct mtk_charger *info)
@@ -1191,7 +1191,7 @@ void manual_set_cc_toggle(bool en)
 
 		chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
 			end_time.tv_sec, end_time.tv_nsec);
-		alarm_start(&pinfo->rust_det_work_timer, ktime);
+		alarm_start_timer(&pinfo->rust_det_work_timer, ktime, false);
 		chr_err("ui set cc toggle : start hrtimer\n");
 	}else{
 		ret = alarm_try_to_cancel(&pinfo->rust_det_work_timer);
@@ -3933,7 +3933,7 @@ static int rust_det_notifier_call(struct notifier_block *nb,
 
 				chr_err("%s: lpd_flag reset alarm timer start:%d, %lld %ld\n", __func__, ret,
 						end_time.tv_sec, end_time.tv_nsec);
-				alarm_start(&pinfo->lpd_plug_det_work_timer, ktime);
+				alarm_start_timer(&pinfo->lpd_plug_det_work_timer, ktime, false);
 			}
 		} else if (old_state != TYPEC_UNATTACHED &&
 				new_state == TYPEC_UNATTACHED &&
@@ -3964,7 +3964,7 @@ static int rust_det_notifier_call(struct notifier_block *nb,
 
 				chr_err("%s: alarm timer start:%d, %lld %ld\n", __func__, ret,
 						end_time.tv_sec, end_time.tv_nsec);
-				alarm_start(&pinfo->rust_det_work_timer, ktime);
+				alarm_start_timer(&pinfo->rust_det_work_timer, ktime, false);
 				chr_info("typec plug out, start   hrtimer\n");
 			}
 		}
@@ -4427,9 +4427,9 @@ void mtk_charger_get_atm_mode(struct mtk_charger *info)
 			goto end;
 
 		size = ptr_e - (ptr + strlen(keyword));
-		if (size <= 0)
+		if (size <= 0 || size >= sizeof(atm_str))
 			goto end;
-		strncpy(atm_str, ptr + strlen(keyword), size);
+		memcpy(atm_str, ptr + strlen(keyword), size);
 		atm_str[size] = '\0';
 		chr_err("%s: atm_str: %s\n", __func__, atm_str);
 
@@ -6747,3 +6747,4 @@ module_exit(mtk_charger_exit);
 MODULE_AUTHOR("wy.chuang <wy.chuang@mediatek.com>");
 MODULE_DESCRIPTION("MTK Charger Driver");
 MODULE_LICENSE("GPL");
+MODULE_IMPORT_NS("IIO_CONSUMER");

@@ -275,7 +275,7 @@ static void tcpc_start_timer(struct tcpc_device *tcpc, int id, ktime_t delay)
 	    alarm_try_to_cancel(&timer->alarm) != 1)
 		atomic_inc(&tcpc->suspend_pending);
 
-	alarm_start_relative(&timer->alarm, delay);
+	alarm_start_timer(&timer->alarm, delay, true);
 }
 
 /*

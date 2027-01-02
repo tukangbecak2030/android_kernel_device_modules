@@ -94,8 +94,9 @@ static int cpu_isolate_probe(struct platform_device *pdev)
 		if (ret < 0 || ret >= THERMAL_NAME_LENGTH)
 			pr_notice("%s:%d snprintf error or truncated\n", __func__, __LINE__);
 
-		cpu_isolate_devs[i].cdev = thermal_of_cooling_device_register(np, 
-			cpu_isolate_devs[i].cooler_name, &cpu_isolate_devs[i],  &cpu_isolate_cooling_ops);
+		cpu_isolate_devs[i].cdev = thermal_of_cooling_device_register(np,
+			0, cpu_isolate_devs[i].cooler_name, &cpu_isolate_devs[i],
+			&cpu_isolate_cooling_ops);
 
 		if (IS_ERR(cpu_isolate_devs[i].cdev)) {
 			pr_err("Failed to register cooling device for CPU %d ~~~\n", i);

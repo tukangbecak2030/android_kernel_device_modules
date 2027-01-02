@@ -61,7 +61,7 @@ static void print_out_dwork_fn(struct work_struct *work)
 	}
 
 	if (dbg_log_limit && printed >= dbg_log_limit) {
-		mod_delayed_work(system_wq, dwork, begin + HZ - j + 1);
+		mod_delayed_work(system_percpu_wq, dwork, begin + HZ - j + 1);
 		return;
 	}
 
