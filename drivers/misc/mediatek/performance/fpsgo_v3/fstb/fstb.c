@@ -855,8 +855,8 @@ static struct FSTB_FRAME_INFO *add_new_frame_info(int pid, unsigned long long bu
 	rcu_read_unlock();
 
 	if (gtsk) {
-		strncpy(new_frame_info->proc_name, gtsk->comm, 16);
-		new_frame_info->proc_name[15] = '\0';
+		strscpy(new_frame_info->proc_name, gtsk->comm,
+			sizeof(new_frame_info->proc_name));
 		new_frame_info->proc_id = gtsk->pid;
 		put_task_struct(gtsk);
 	} else {
@@ -1061,14 +1061,8 @@ static int switch_render_fps_range(char *proc_name,
 
 		if (mode == 0) {
 			new_render_target_fps->pid = 0;
-			if (!strncpy(
-					new_render_target_fps->process_name,
-					proc_name, 16)) {
-				kfree(new_render_target_fps);
-				ret = -ENOMEM;
-				goto err;
-			}
-			new_render_target_fps->process_name[15] = '\0';
+			strscpy(new_render_target_fps->process_name, proc_name,
+				sizeof(new_render_target_fps->process_name));
 		} else if (mode == 1) {
 			new_render_target_fps->pid = pid;
 			new_render_target_fps->process_name[0] = '\0';
@@ -1268,7 +1262,7 @@ void eara2fstb_get_tfps(int max_cnt, int *is_camera, int *pid, unsigned long lon
 		else
 			tfps[count] = iter->target_fps_notifying;
 		if (name)
-			strncpy(name[count], iter->proc_name, 16);
+			strscpy(name[count], iter->proc_name, 16);
 		count++;
 	}
 
