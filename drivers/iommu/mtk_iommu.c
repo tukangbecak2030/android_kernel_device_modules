@@ -1782,8 +1782,10 @@ static void mtk_iommu_hw_verify_work(struct work_struct *work)
 	}
 	got_pm = true;
 
+	mutex_lock(&data->apu_replay_lock);
 	ret = mtk_iommu_hw_init(data);
 	if (ret) {
+		mutex_unlock(&data->apu_replay_lock);
 		dev_err(data->dev, "%s, hw re-init fail:%d\n", __func__, ret);
 		goto out_retry;
 	}
@@ -1791,6 +1793,7 @@ static void mtk_iommu_hw_verify_work(struct work_struct *work)
 	writel(data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
 	       data->base + REG_MMU_PT_BASE_ADDR);
 	pt_base = readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR);
+	mutex_unlock(&data->apu_replay_lock);
 	if (pt_base == 0)
 		goto out_retry;
 
@@ -1873,8 +1876,10 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 		 * ex: apu_iommu irq test.
 		 */
 		data->m4u_dom = dom;
+		mutex_lock(&data->apu_replay_lock);
 		ret = mtk_iommu_hw_init(data);
 		if (ret) {
+			mutex_unlock(&data->apu_replay_lock);
 			dev_err(data->dev, "HW init fail %d in attach\n", ret);
 			pm_runtime_put(m4udev);
 			goto out_unlock;
@@ -1882,6 +1887,7 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 		writel(dom->cfg.arm_v7s_cfg.ttbr, data->base + REG_MMU_PT_BASE_ADDR);
 
 		pt_base = readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR);
+		mutex_unlock(&data->apu_replay_lock);
 
 		pr_info("%s, iommu_dev:%s(%d,%d), user_dev:%s, pgtable:0x%lx -- 0x%x -- 0x%x, tab_id:%d\n",
 			__func__, dev_name(data->dev), data->plat_data->iommu_type,
@@ -2884,6 +2890,7 @@ static int mtk_iommu_probe(struct platform_device *pdev)
 		return -ENOMEM;
 	data->dev = dev;
 	data->plat_data = of_device_get_match_data(dev);
+	mutex_init(&data->apu_replay_lock);
 	INIT_DELAYED_WORK(&data->hw_verify_work, mtk_iommu_hw_verify_work);
 
 	if (!atomic_cmpxchg(&init_once_flag, 0, 1)) {
@@ -3345,13 +3352,14 @@ static int mtk_iommu_hw_suspend(struct device *dev)
 
 static void mtk_iommu_apu_replay(struct mtk_iommu_data *data)
 {
-	unsigned int tab_id = data->plat_data->tab_id;
+	struct mtk_iommu_domain *m4u_dom;
 	int ret;
 
-	mutex_lock(&init_mutexs[tab_id]);
-	if (!data->m4u_dom ||
+	mutex_lock(&data->apu_replay_lock);
+	m4u_dom = READ_ONCE(data->m4u_dom);
+	if (!m4u_dom ||
 	    readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR) ==
-		    data->m4u_dom->cfg.arm_v7s_cfg.ttbr)
+		    m4u_dom->cfg.arm_v7s_cfg.ttbr)
 		goto out_unlock;
 
 	ret = mtk_iommu_hw_init(data);
@@ -3360,14 +3368,14 @@ static void mtk_iommu_apu_replay(struct mtk_iommu_data *data)
 		goto out_unlock;
 	}
 
-	writel(data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
+	writel(m4u_dom->cfg.arm_v7s_cfg.ttbr,
 	       data->base + REG_MMU_PT_BASE_ADDR);
 	pr_info("%s, (%d,%d) pgtable:0x%x -- 0x%x\n", __func__,
 		data->plat_data->iommu_type, data->plat_data->iommu_id,
-		data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
+		m4u_dom->cfg.arm_v7s_cfg.ttbr,
 		readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR));
 out_unlock:
-	mutex_unlock(&init_mutexs[tab_id]);
+	mutex_unlock(&data->apu_replay_lock);
 }
 
 static int mtk_iommu_hw_resume(struct device *dev)

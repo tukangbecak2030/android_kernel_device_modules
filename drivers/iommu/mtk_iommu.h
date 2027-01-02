@@ -225,6 +225,7 @@ struct mtk_iommu_data {
 
 	bool				hw_init_unverified;
 	bool				irq_ready;
+	struct mutex			apu_replay_lock;
 	u32				hw_verify_retry;
 	struct delayed_work		hw_verify_work;
 };
