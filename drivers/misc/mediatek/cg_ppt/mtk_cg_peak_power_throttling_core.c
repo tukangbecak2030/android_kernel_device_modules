@@ -792,8 +792,7 @@ static ssize_t mode_store(struct device *dev, struct device_attribute *attr,
 	int num;
 	char user_input[32];
 
-	strncpy(user_input, buf, sizeof(user_input) - 1);
-	user_input[sizeof(user_input) - 1] = 0;
+	strscpy(user_input, buf, sizeof(user_input));
 
     /*
      * ...................................
