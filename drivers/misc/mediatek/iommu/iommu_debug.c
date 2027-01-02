@@ -2000,16 +2000,16 @@ static void mtk_iommu_trace_init(struct mtk_m4u_data *data)
 {
 	int total_size = IOMMU_EVENT_COUNT_MAX * sizeof(struct iommu_event_t);
 
-	strncpy(event_mgr[IOMMU_ALLOC].name, "alloc", 10);
-	strncpy(event_mgr[IOMMU_FREE].name, "free", 10);
-	strncpy(event_mgr[IOMMU_MAP].name, "map", 10);
-	strncpy(event_mgr[IOMMU_UNMAP].name, "unmap", 10);
-	strncpy(event_mgr[IOMMU_SYNC].name, "sync", 10);
-	strncpy(event_mgr[IOMMU_UNSYNC].name, "unsync", 10);
-	strncpy(event_mgr[IOMMU_SUSPEND].name, "suspend", 10);
-	strncpy(event_mgr[IOMMU_RESUME].name, "resume", 10);
-	strncpy(event_mgr[IOMMU_POWER_ON].name, "pwr_on", 10);
-	strncpy(event_mgr[IOMMU_POWER_OFF].name, "pwr_off", 10);
+	strscpy(event_mgr[IOMMU_ALLOC].name, "alloc", sizeof(event_mgr[IOMMU_ALLOC].name));
+	strscpy(event_mgr[IOMMU_FREE].name, "free", sizeof(event_mgr[IOMMU_FREE].name));
+	strscpy(event_mgr[IOMMU_MAP].name, "map", sizeof(event_mgr[IOMMU_MAP].name));
+	strscpy(event_mgr[IOMMU_UNMAP].name, "unmap", sizeof(event_mgr[IOMMU_UNMAP].name));
+	strscpy(event_mgr[IOMMU_SYNC].name, "sync", sizeof(event_mgr[IOMMU_SYNC].name));
+	strscpy(event_mgr[IOMMU_UNSYNC].name, "unsync", sizeof(event_mgr[IOMMU_UNSYNC].name));
+	strscpy(event_mgr[IOMMU_SUSPEND].name, "suspend", sizeof(event_mgr[IOMMU_SUSPEND].name));
+	strscpy(event_mgr[IOMMU_RESUME].name, "resume", sizeof(event_mgr[IOMMU_RESUME].name));
+	strscpy(event_mgr[IOMMU_POWER_ON].name, "pwr_on", sizeof(event_mgr[IOMMU_POWER_ON].name));
+	strscpy(event_mgr[IOMMU_POWER_OFF].name, "pwr_off", sizeof(event_mgr[IOMMU_POWER_OFF].name));
 	event_mgr[IOMMU_ALLOC].dump_trace = 1;
 	event_mgr[IOMMU_FREE].dump_trace = 1;
 	event_mgr[IOMMU_SYNC].dump_trace = 1;
