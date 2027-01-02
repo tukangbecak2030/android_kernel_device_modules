@@ -430,7 +430,7 @@ static int mtk_drm_panel_enable(struct drm_panel *panel)
 	}
 
 	if (ctx_dsi->backlight) {
-		ctx_dsi->backlight->props.power = FB_BLANK_UNBLANK;
+		ctx_dsi->backlight->props.power = BACKLIGHT_POWER_ON;
 		backlight_update_status(ctx_dsi->backlight);
 	}
 
@@ -479,7 +479,7 @@ static int mtk_drm_panel_disable(struct drm_panel *panel)
 		return -EINVAL;
 
 	if (ctx_dsi->backlight) {
-		ctx_dsi->backlight->props.power = FB_BLANK_POWERDOWN;
+		ctx_dsi->backlight->props.power = BACKLIGHT_POWER_OFF;
 		backlight_update_status(ctx_dsi->backlight);
 	}
 

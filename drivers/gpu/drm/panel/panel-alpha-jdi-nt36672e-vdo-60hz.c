@@ -731,7 +731,7 @@ static int jdi_disable(struct drm_panel *panel)
 		return 0;
 
 	if (ctx->backlight) {
-		ctx->backlight->props.power = FB_BLANK_POWERDOWN;
+		ctx->backlight->props.power = BACKLIGHT_POWER_OFF;
 		backlight_update_status(ctx->backlight);
 	}
 
@@ -850,7 +850,7 @@ static int jdi_enable(struct drm_panel *panel)
 		return 0;
 
 	if (ctx->backlight) {
-		ctx->backlight->props.power = FB_BLANK_UNBLANK;
+		ctx->backlight->props.power = BACKLIGHT_POWER_ON;
 		backlight_update_status(ctx->backlight);
 	}
 
