@@ -2618,8 +2618,7 @@ static ssize_t BAT_EC_store(
 		cmd_buf[3] = '\0';
 
 		if ((size - 4) > 0) {
-			strncpy(param_buf, buf + 4, size - 4);
-			param_buf[size - 4 - 1] = '\0';
+			strscpy(param_buf, buf + 4, size - 4);
 			bm_err(gm, "[FG_IT]cmd_buf %s, param_buf %s\n",
 				cmd_buf, param_buf);
 			ret2 = kstrtouint(param_buf, 10, &gm->BAT_EC_param);
@@ -2807,7 +2806,7 @@ static ssize_t BAT_HEALTH_store(
 		}
 	}
 
-	strncpy(buf_str, buf, size);
+	strscpy(buf_str, buf, size);
 	bm_err(gm, "%s, copy str=%s\n", __func__, buf_str);
 
 	if (buf != NULL && size != 0) {
@@ -2818,9 +2817,13 @@ static ssize_t BAT_HEALTH_store(
 
 			chr_size = pch - s;
 			if (count == 0)
-				strncpy(copy_str, s, chr_size);
-			else
-				strncpy(copy_str, s+1, chr_size-1);
+				strscpy(copy_str, s,
+					min_t(size_t, chr_size + 1,
+					      sizeof(copy_str)));
+			else if (chr_size > 1)
+				strscpy(copy_str, s + 1,
+					min_t(size_t, chr_size,
+					      sizeof(copy_str)));
 
 			result = kstrtoint(copy_str, 10, &value[count]);
 			if (result < 0)
