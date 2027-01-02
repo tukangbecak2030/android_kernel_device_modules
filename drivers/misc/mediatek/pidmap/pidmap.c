@@ -50,7 +50,6 @@ struct tracepoints_table {
 static void mtk_pidmap_update(struct task_struct *task, const char *task_comm)
 {
 	char *name;
-	int len;
 	pid_t pid;
 
 	pid = task->pid;
@@ -66,16 +65,8 @@ static void mtk_pidmap_update(struct task_struct *task, const char *task_comm)
 	 */
 	name = mtk_pidmap + ((pid - 1) * PIDMAP_ENTRY_SIZE);
 
-	/* copy task name */
-	strncpy(name, task_comm, PIDMAP_TASKNAME_SIZE);
-	*(name + PIDMAP_TASKNAME_SIZE) = '\0';
-
-	/* clear garbage tail chars to help parsers */
-	len = strlen(name);
-	if (len > PIDMAP_TASKNAME_SIZE)
-		len = PIDMAP_TASKNAME_SIZE;
-
-	memset(name + len, 0, PIDMAP_TASKNAME_SIZE - len);
+	/* copy task name and zero-pad tail to help parsers */
+	strscpy_pad(name, task_comm, PIDMAP_TASKNAME_SIZE + 1);
 
 	/* part 2, copy thread group ID as hex format */
 
