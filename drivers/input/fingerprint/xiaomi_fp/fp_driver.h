@@ -142,6 +142,7 @@ struct fp_device {
 	signed irq_gpio;
 	int irq_num;
 	int irq_enabled;
+	int irq_requested;
 	struct regulator *vreg;
 	struct pinctrl *pinctrl;
 	struct pinctrl_state *pins_eint_default;

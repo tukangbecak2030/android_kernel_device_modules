@@ -149,12 +149,14 @@ void fp_hw_reset(struct fp_device *fp_dev, u8 delay_ms)
 
 void fp_enable_irq(struct fp_device *fp_dev)
 {
-	if (1 == fp_dev->irq_enabled) {
-		pr_debug( "irq already enabled\n");
+	if (!fp_dev->irq_requested) {
+		pr_debug("irq not requested\n");
+	} else if (fp_dev->irq_enabled == 1) {
+		pr_debug("irq already enabled\n");
 	} else {
 		enable_irq(fp_dev->irq_num);
 		fp_dev->irq_enabled = 1;
-		pr_debug( "enable irq!\n");
+		pr_debug("enable irq!\n");
 	}
 }
 

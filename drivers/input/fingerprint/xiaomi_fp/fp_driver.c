@@ -255,6 +255,7 @@ static int fp_open(struct inode *inode, struct file *filp)
 					      fp_dev);
 		if (!status){
 			pr_debug("irq thread request success!\n");
+			fp_dev->irq_requested = 1;
 			fp_dev->irq_enabled = 1;
 			fp_disable_irq(fp_dev);
 		}
@@ -478,6 +479,7 @@ static void fp_remove(struct platform_device *driver_device)
 	/* make sure ops on existing fds can abort cleanly */
 	if (fp_dev->irq_num) {
 		free_irq(fp_dev->irq_num, fp_dev);
+		fp_dev->irq_requested = 0;
 		fp_dev->irq_enabled = 0;
 		fp_dev->irq_num = 0;
 	}
