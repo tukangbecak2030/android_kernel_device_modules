@@ -419,9 +419,7 @@ static int mt6899_mt6368_mtkaif_calibration(struct snd_soc_pcm_runtime *rtd)
 	/* disable test on */
 	regmap_update_bits(afe_priv->topckgen, CKSYS_AUD_TOP_CFG, 0x1, 0x0);
 
-	ret = pm_runtime_put(afe->dev);
-	if (ret < 0)
-		dev_info(afe->dev, "%s(), pm_runtime_put error", __func__);
+	pm_runtime_put(afe->dev);
 	dev_info(afe->dev, "%s(), mtkaif_chosen_phase[0/1/2]:%d/%d/%d, miso_need_calib[%d/%d/%d]\n",
 		 __func__,
 		 afe_priv->mtkaif_chosen_phase[0],
