@@ -1354,11 +1354,11 @@ EXPORT_SYMBOL(cmdq_util_get_first_err_mod);
 
 int cmdq_proc_create(void)
 {
+	static atomic_t created = ATOMIC_INIT(0);
 	struct proc_dir_entry *debugDirEntry = NULL;
 	struct proc_dir_entry *entry = NULL;
-	static bool created;
 
-	if (created)
+	if (atomic_xchg(&created, 1))
 		return 0;
 
 	debugDirEntry = proc_mkdir("mtk_cmdq_debug", NULL);
@@ -1366,8 +1366,6 @@ int cmdq_proc_create(void)
 		cmdq_err("debugfs_create_dir cmdq failed");
 		return -EINVAL;
 	}
-
-	created = true;
 
 	if (!cmdq_proc_debug_off) {
 		entry = proc_create("cmdq-status", 0440, debugDirEntry,

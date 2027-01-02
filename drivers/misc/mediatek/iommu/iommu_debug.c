@@ -1062,6 +1062,7 @@ EXPORT_SYMBOL_GPL(mtk_smmu_wpreg_dump);
 //=====================================================
 
 /* IOPTE accessors */
+typedef u64 arm_lpae_iopte;
 #define iopte_deref(pte, d) __va(iopte_to_paddr(pte, d))
 
 static phys_addr_t iopte_to_paddr(arm_lpae_iopte pte,

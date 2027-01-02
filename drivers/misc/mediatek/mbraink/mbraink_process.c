@@ -820,7 +820,7 @@ static void mbraink_sched_process_exit(void *data, struct task_struct *t,
 	}
 }
 
-static int is_monitor_binder_process(unsigned short pid)
+static int __maybe_unused is_monitor_binder_process(unsigned short pid)
 {
 	int ret = 0, index = 0;
 	unsigned short monitor_process_count = 0;
@@ -845,6 +845,7 @@ static int is_monitor_binder_process(unsigned short pid)
 	return ret;
 }
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static void mbraink_binder_transaction(void *data,
 					bool reply,
 					struct binder_transaction *t,
@@ -924,6 +925,7 @@ static void mbraink_binder_transaction(void *data,
 	}
 	spin_unlock_irqrestore(&binder_trace_lock, flags);
 }
+#endif
 
 struct tracepoints_table {
 	const char *name;
@@ -935,7 +937,9 @@ struct tracepoints_table {
 static struct tracepoints_table mbraink_tracepoints[] = {
 {.name = "sched_process_fork", .func = mbraink_sched_process_fork, .tp = NULL},
 {.name = "sched_process_exit", .func = mbraink_sched_process_exit, .tp = NULL},
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 {.name = "binder_transaction", .func = mbraink_binder_transaction, .tp = NULL},
+#endif
 };
 
 #define FOR_EACH_INTEREST(i) \
