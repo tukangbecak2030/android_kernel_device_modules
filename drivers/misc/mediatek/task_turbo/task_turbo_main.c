@@ -18,6 +18,7 @@
 #include <linux/plist.h>
 #include <linux/percpu-defs.h>
 #include <linux/input.h>
+#include <linux/irq_work.h>
 #include <linux/sched/signal.h>
 
 #include <kernel/futex/futex.h>
@@ -181,6 +182,11 @@ static void tt_vip_periodic_handler(struct work_struct *work);
 static DECLARE_WORK(tt_vip_periodic_worker, tt_vip_periodic_handler);
 static void tt_rwsem_tuning_worker(struct work_struct *work);
 static DECLARE_WORK(tt_rwsem_tuning_wk, tt_rwsem_tuning_worker);
+static void tt_rwsem_tuning_kick(struct irq_work *work)
+{
+	queue_work(system_highpri_wq, &tt_rwsem_tuning_wk);
+}
+static DEFINE_IRQ_WORK(tt_rwsem_tuning_irq, tt_rwsem_tuning_kick);
 static int ssid_tgid;
 static int sui_tgid;
 static int f_tgid;
@@ -1455,9 +1461,10 @@ static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem)
 
 	if (stop_turbo_inherit(inherited_owner, RWSEM_INHERIT)) {
 		rwsem_tuning_unset_pending[i] = true;
-		queue_work(system_highpri_wq, &tt_rwsem_tuning_wk);
+		irq_work_queue(&tt_rwsem_tuning_irq);
 	} else {
 		inherited_rwsem_owners[i] = NULL;
+		rwsem_tuning_apply_pending[i] = false;
 		put_task_struct(inherited_owner);
 	}
 	sem->android_vendor_data1 = 0;
@@ -1506,8 +1513,7 @@ static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 			trace_turbo_inherit_start(current, owner);
 			if (need_boost) {
 				rwsem_tuning_apply_pending[i] = true;
-				queue_work(system_highpri_wq,
-					   &tt_rwsem_tuning_wk);
+				irq_work_queue(&tt_rwsem_tuning_irq);
 			}
 		}
 	}
