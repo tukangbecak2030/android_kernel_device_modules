@@ -17,7 +17,9 @@
 /*#include "aw882xx_afe.h"*/
 
 static DEFINE_MUTEX(g_aw_dsp_msg_lock);
+#ifndef AW_MTK_PLATFORM_WITH_DSP
 static DEFINE_MUTEX(g_aw_dsp_lock);
+#endif
 
 
 #define AW_MSG_ID_ENABLE_CALI		(0x00000001)
