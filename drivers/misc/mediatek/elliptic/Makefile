@@ -3,7 +3,7 @@
 ccflags-y := -I$(src) -Wall -Werror
 IO_MODULE := mtk
 
-# EXTRA_CFLAGS += -DDEBUG
+# ccflags-y += -DDEBUG
 
 $(warning Macle-$(DEVICE_MODULES_PATH))
 

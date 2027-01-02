@@ -61,12 +61,12 @@ MAKE_ARGS := $(foreach config,$(CONFIGS), \
                         $(value config)=n))
 
 #
-# EXTRA_CFLAGS to define the custom CONFIGs on out-of-tree build
+# ccflags-y to define the custom CONFIGs on out-of-tree build
 #
 # Generate the list of CONFIGs defines with values from CONFIGS.
 # $(value config) is the name of the CONFIG option.
 # When set to y or m, the CONFIG gets defined to 1.
-EXTRA_CFLAGS := $(foreach config,$(CONFIGS), \
+ccflags-y := $(foreach config,$(CONFIGS), \
                     $(if $(filter y m,$(value $(value config))), \
                         -D$(value config)=1))
 
@@ -103,7 +103,7 @@ CFLAGS_MODULE += -Wno-type-limits
 KBUILD_CPPFLAGS += -DKBUILD_EXTRA_WARN1
 
 all:
-	$(MAKE) -C $(KDIR) M=$(M) $(MAKE_ARGS) EXTRA_CFLAGS="$(EXTRA_CFLAGS)" KBUILD_EXTRA_SYMBOLS="$(EXTRA_SYMBOLS)" modules
+	$(MAKE) -C $(KDIR) M=$(M) $(MAKE_ARGS) KCFLAGS="$(ccflags-y)" KBUILD_EXTRA_SYMBOLS="$(EXTRA_SYMBOLS)" modules
 
 modules_install:
 	$(MAKE) -C $(KDIR) M=$(M) $(MAKE_ARGS) modules_install
