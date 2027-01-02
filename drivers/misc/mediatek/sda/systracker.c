@@ -291,7 +291,7 @@ static int systracker_watchpoint_probe(struct platform_device *pdev)
 			dev_info(dev, "%s: fail to parse sys-name from node.\n", __func__);
 			return -EINVAL;
 		}
-		strncpy(wp->name, str, strlen(str));
+		strscpy(wp->name, str, sizeof(wp->name));
 
 		ret = of_property_read_u32(child, "sys-base", &value);
 		if (ret) {
@@ -359,7 +359,7 @@ static int systracker_watchpoint_probe(struct platform_device *pdev)
 				dev_info(dev, "%s: fail to parse irq-name from node.\n", __func__);
 				return -EINVAL;
 			}
-			strncpy(wp->irq_name, str, strlen(str));
+			strscpy(wp->irq_name, str, sizeof(wp->irq_name));
 
 			wp->irq = irq_of_parse_and_map(child, 0);
 			if (!wp->irq) {
