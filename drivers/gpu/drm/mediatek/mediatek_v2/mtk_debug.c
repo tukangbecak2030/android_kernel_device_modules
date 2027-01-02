@@ -3170,25 +3170,25 @@ static bool is_disp_reg(uint32_t addr, char *comp_name, uint32_t comp_name_len)
 		if (mtk_crtc->config_regs_pa &&
 				addr >= mtk_crtc->config_regs_pa &&
 				addr < mtk_crtc->config_regs_pa + 0x1000) {
-			strncpy(comp_name, "mmsys0_config", comp_name_len - 1);
+			strscpy(comp_name, "mmsys0_config", comp_name_len);
 			return true;
 		}
 		if (mtk_crtc->side_config_regs_pa &&
 				addr >= mtk_crtc->side_config_regs_pa &&
 				addr < mtk_crtc->side_config_regs_pa + 0x1000) {
-			strncpy(comp_name, "mmsys1_config", comp_name_len - 1);
+			strscpy(comp_name, "mmsys1_config", comp_name_len);
 			return true;
 		}
 		if (mtk_crtc->ovlsys0_regs_pa &&
 				addr >= mtk_crtc->ovlsys0_regs_pa &&
 				addr < mtk_crtc->ovlsys0_regs_pa + 0x1000) {
-			strncpy(comp_name, "ovlsys0_config", comp_name_len - 1);
+			strscpy(comp_name, "ovlsys0_config", comp_name_len);
 			return true;
 		}
 		if (mtk_crtc->ovlsys1_regs_pa &&
 				addr >= mtk_crtc->ovlsys1_regs_pa &&
 				addr < mtk_crtc->ovlsys1_regs_pa + 0x1000) {
-			strncpy(comp_name, "ovlsys1_config", comp_name_len - 1);
+			strscpy(comp_name, "ovlsys1_config", comp_name_len);
 			return true;
 		}
 		mutex = mtk_crtc->mutex[0];
@@ -3196,25 +3196,25 @@ static bool is_disp_reg(uint32_t addr, char *comp_name, uint32_t comp_name_len)
 		if (ddp->regs_pa &&
 				addr >= ddp->regs_pa &&
 				addr < ddp->regs_pa + 0x1000) {
-			strncpy(comp_name, "disp0_mutex", comp_name_len - 1);
+			strscpy(comp_name, "disp0_mutex", comp_name_len);
 			return true;
 		}
 		if (ddp->side_regs_pa &&
 				addr >= ddp->side_regs_pa &&
 				addr < ddp->side_regs_pa + 0x1000) {
-			strncpy(comp_name, "disp1_mutex", comp_name_len - 1);
+			strscpy(comp_name, "disp1_mutex", comp_name_len);
 			return true;
 		}
 		if (ddp->ovlsys0_regs_pa &&
 				addr >= ddp->ovlsys0_regs_pa &&
 				addr < ddp->ovlsys0_regs_pa + 0x1000) {
-			strncpy(comp_name, "ovlsys0_mutex", comp_name_len - 1);
+			strscpy(comp_name, "ovlsys0_mutex", comp_name_len);
 			return true;
 		}
 		if (ddp->ovlsys1_regs_pa &&
 				addr >= ddp->ovlsys1_regs_pa &&
 				addr < ddp->ovlsys1_regs_pa + 0x1000) {
-			strncpy(comp_name, "ovlsys1_mutex", comp_name_len - 1);
+			strscpy(comp_name, "ovlsys1_mutex", comp_name_len);
 			return true;
 		}
 

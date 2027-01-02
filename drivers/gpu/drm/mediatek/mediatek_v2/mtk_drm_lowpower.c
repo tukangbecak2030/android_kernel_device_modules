@@ -787,7 +787,7 @@ void mtk_drm_idlemgr_perf_detail_check(bool detail, struct drm_crtc *crtc,
 		tl = sched_clock();
 		mtk_drm_trace_begin("start");
 		memset(last_event, 0x0, sizeof(last_event));
-		strncpy(last_event, "start", sizeof(last_event));
+		strscpy(last_event, "start", sizeof(last_event));
 		return;
 	}
 
