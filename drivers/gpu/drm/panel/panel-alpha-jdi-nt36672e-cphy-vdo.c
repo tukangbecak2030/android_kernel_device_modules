@@ -1354,9 +1354,10 @@ static int jdi_probe(struct mipi_dsi_device *dsi)
 		return -ENODEV;
 	}
 
-	ctx = devm_kzalloc(dev, sizeof(struct jdi), GFP_KERNEL);
-	if (!ctx)
-		return -ENOMEM;
+	ctx = devm_drm_panel_alloc(dev, struct jdi, panel, &jdi_drm_funcs,
+				   DRM_MODE_CONNECTOR_DSI);
+	if (IS_ERR(ctx))
+		return PTR_ERR(ctx);
 
 	mipi_dsi_set_drvdata(dsi, ctx);
 
@@ -1414,7 +1415,6 @@ static int jdi_probe(struct mipi_dsi_device *dsi)
 		pr_info("nt36672e_cphy dsi_node:%s set prepared = enabled = false\n",
 					dsi_node->full_name);
 	}
-	drm_panel_init(&ctx->panel, dev, &jdi_drm_funcs, DRM_MODE_CONNECTOR_DSI);
 
 	drm_panel_add(&ctx->panel);
 

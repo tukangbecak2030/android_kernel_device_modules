@@ -56,7 +56,10 @@ static void mtk_drm_lcm_dsi_deinit_ctx(void)
 		free_lcm_resource(MTK_LCM_FUNC_DSI, ctx_dsi->panel_resource);
 		ctx_dsi->panel_resource = NULL;
 	}
-	LCM_KFREE(ctx_dsi, sizeof(struct mtk_panel_context));
+	if (ctx_dsi->panel.container)
+		ctx_dsi = NULL;
+	else
+		LCM_KFREE(ctx_dsi, sizeof(struct mtk_panel_context));
 	DDPMSG("%s,%d, free panel resource, total_size:%lluByte\n",
 		__func__, __LINE__, mtk_lcm_total_size);
 }
@@ -2669,6 +2672,7 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 	struct device *dev = &dsi_dev->dev;
 	struct device_node *backlight = NULL, *lcm_np = NULL;
 	struct mtk_lcm_params_dsi *dsi_params = NULL;
+	struct mtk_panel_context *new_ctx;
 	unsigned int lcm_degree = 0;
 	int ret = 0, probe_ret = 0;
 
@@ -2731,6 +2735,18 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 		}
 	}
 
+	new_ctx = devm_drm_panel_alloc(dev, struct mtk_panel_context, panel,
+				       &lcm_drm_funcs, DRM_MODE_CONNECTOR_DSI);
+	if (IS_ERR(new_ctx))
+		return PTR_ERR(new_ctx);
+
+	new_ctx->dev = ctx_dsi->dev;
+	new_ctx->panel_resource = ctx_dsi->panel_resource;
+	new_ctx->backlight = ctx_dsi->backlight;
+	LCM_KFREE(ctx_dsi, sizeof(struct mtk_panel_context));
+	ctx_dsi = new_ctx;
+	mipi_dsi_set_drvdata(dsi_dev, ctx_dsi);
+
 	atomic_set(&ctx_dsi->prepared, 1);
 	atomic_set(&ctx_dsi->enabled, 1);
 	atomic_set(&ctx_dsi->error, 0);
@@ -2741,8 +2757,6 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 	ctx_dsi->current_mode = dsi_params->default_mode;
 	spin_lock_init(&ctx_dsi->lock);
 
-	drm_panel_init(&ctx_dsi->panel, dev,
-			&lcm_drm_funcs, DRM_MODE_CONNECTOR_DSI);
 	drm_panel_add(&ctx_dsi->panel);
 
 	ret = mipi_dsi_attach(dsi_dev);
@@ -2759,6 +2773,7 @@ static int mtk_drm_lcm_probe(struct mipi_dsi_device *dsi_dev)
 	if (ret < 0) {
 		DDPPR_ERR("%s, %d, creat ext failed, %d\n",
 			__func__, __LINE__, ret);
+		ctx_dsi = NULL;
 		return ret;
 	}
 	check_is_need_fake_resolution(dev);
