@@ -274,7 +274,7 @@ static ssize_t xhci_mtk_testmode_write(struct file *file,  const char __user *ub
 	struct seq_file *s = file->private_data;
 	struct xhci_hcd_mtk *mtk = s->private;
 	struct xhci_hcd	*xhci = hcd_to_xhci(mtk->hcd);
-	int ports = HCS_MAX_PORTS(xhci->hcs_params1);
+	int ports = xhci->max_ports;
 	char buf[32];
 	unsigned long flags;
 	u8 testmode = HOST_CMD_STOP;
@@ -1030,7 +1030,7 @@ void xhci_mtk_halt_and_cleanup(struct xhci_hcd *xhci)
 	xhci_cleanup_command_queue_mtk(xhci);
 
 	/* return any pending urbs, remove may be waiting for them */
-	for (i = 0; i <= HCS_MAX_SLOTS(xhci->hcs_params1); i++) {
+	for (i = 0; i <= xhci->max_slots; i++) {
 		if (!xhci->devs[i])
 			continue;
 		for (j = 0; j < 31; j++)

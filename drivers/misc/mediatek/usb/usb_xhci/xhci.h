@@ -959,7 +959,6 @@ struct xhci_virt_ep {
 #define EP_CLEARING_TT		(1 << 8)
 	/* ----  Related to URB cancellation ---- */
 	struct list_head	cancelled_td_list;
-	struct xhci_hcd		*xhci;
 	/* Dequeue pointer and dequeue segment for a submitted Set TR Dequeue
 	 * command.  We'll need to update the ring's dequeue segment and dequeue
 	 * pointer after the command completes.
@@ -1033,21 +1032,14 @@ struct xhci_virt_device {
 	struct xhci_port		*rhub_port;
 	struct xhci_interval_bw_table	*bw_table;
 	struct xhci_tt_bw_info		*tt_info;
-	/*
-	 * flags for state tracking based on events and issued commands.
-	 * Software can not rely on states from output contexts because of
-	 * latency between events and xHC updating output context values.
-	 * See xhci 1.1 section 4.8.3 for more details
-	 */
-	unsigned long			flags;
-#define VDEV_PORT_ERROR			BIT(0) /* Port error, link inactive */
-
 	/* The current max exit latency for the enabled USB3 link states. */
 	u16				current_mel;
 	/* Used for the debugfs interfaces. */
 	void				*debugfs_private;
 	/* set if this device is registered for sideband access */
 	struct xhci_sideband            *sideband;
+	unsigned long			flags;
+#define VDEV_PORT_ERROR			BIT(0) /* Port error, link inactive */
 };
 
 /*
@@ -1078,9 +1070,7 @@ struct xhci_tt_bw_info {
  * @dev_context_ptr	array of 64-bit DMA addresses for device contexts
  */
 struct xhci_device_context_array {
-	/* 64-bit device addresses; we only write 32-bit addresses */
-	__le64			dev_context_ptrs[MAX_HC_SLOTS];
-	/* private xHCD pointers */
+	__le64		*ctx_array;
 	dma_addr_t	dma;
 };
 /* TODO: write function to set the 64-bit device DMA address */
@@ -1654,15 +1644,12 @@ struct xhci_ring {
 	u32			cycle_state;
 	unsigned int		stream_id;
 	unsigned int		num_segs;
-	unsigned int        num_trbs_free; /* used only by xhci DbC */
 	unsigned int		bounce_buf_len;
 	enum xhci_ring_type	type;
 	u32			old_trb_comp_code;
-	bool			last_td_was_short;
 	struct radix_tree_root	*trb_address_map;
-
-	ANDROID_KABI_RESERVE(1);
-	ANDROID_KABI_RESERVE(2);
+	unsigned int		num_trbs_free;
+	bool			last_td_was_short;
 };
 
 struct xhci_erst_entry {
@@ -1800,7 +1787,6 @@ struct xhci_hcd {
 	struct xhci_doorbell_array __iomem *dba;
 
 	/* Cached register copies of read-only HC data */
-	__u32		hcs_params1;
 	__u32		hcs_params2;
 	__u32		hcs_params3;
 	__u32		hcc_params;
@@ -1808,12 +1794,15 @@ struct xhci_hcd {
 
 	spinlock_t	lock;
 
+	/* packed release number */
 	u16		hci_version;
 	u16		max_interrupters;
+	u8		max_slots;
+	u8		max_ports;
 	/* imod_interval in ns (I * 250ns) */
 	u32		imod_interval;
-	/* 4KB min, 128MB max */
-	int		page_size;
+	u32		page_size;
+	unsigned int	dma_mask_bits;
 	/* MSI-X/MSI vectors */
 	int		nvecs;
 	/* optional clocks */
@@ -1822,7 +1811,7 @@ struct xhci_hcd {
 	/* optional reset controller */
 	struct reset_control *reset;
 	/* data structures */
-	struct xhci_device_context_array *dcbaa;
+	struct xhci_device_context_array	dcbaa;
 	struct xhci_interrupter **interrupters;
 	struct xhci_ring	*cmd_ring;
 	unsigned int            cmd_ring_state;
@@ -1842,7 +1831,7 @@ struct xhci_hcd {
 	/* these are not thread safe so use mutex */
 	struct mutex mutex;
 	/* Internal mirror of the HW's dcbaa */
-	struct xhci_virt_device	*devs[MAX_HC_SLOTS];
+	struct xhci_virt_device	**devs;
 	/* For keeping track of bandwidth domains per roothub. */
 	struct xhci_root_port_bw_info	*rh_bw;
 
@@ -1960,20 +1949,11 @@ struct xhci_hcd {
 
 	void			*dbc;
 
-	/* Used for bug 194461020 */
-	ANDROID_KABI_USE(1, struct xhci_vendor_ops *vendor_ops);
-	ANDROID_KABI_USE(2, struct { u32 *ext_caps; });
-	ANDROID_KABI_USE(3, struct { int page_shift; unsigned int num_ext_caps; });
-	ANDROID_KABI_USE(4, struct { u8 sbrn; u8 max_ports; });
+	struct xhci_vendor_ops	*vendor_ops;
 
 	/* platform-specific data -- must come last */
 	unsigned long		priv[] __aligned(sizeof(s64));
 };
-
-_Static_assert(__builtin_offsetof(struct xhci_hcd, dbc) == 2768,
-	       "xhci_hcd.dbc offset drifted from this tree's kernel layout (2768)");
-_Static_assert(sizeof(struct xhci_hcd) == 2808,
-	       "xhci_hcd size drifted from this tree's kernel layout (2808)");
 
 /* Platform specific overrides to generic XHCI hc_driver ops */
 struct xhci_driver_overrides {
@@ -2199,7 +2179,7 @@ int xhci_address_device_(struct usb_hcd *hcd, struct usb_device *udev,
 int xhci_disable_slot_mtk(struct xhci_hcd *xhci, u32 slot_id);
 int xhci_disable_and_free_slot_(struct xhci_hcd *xhci, u32 slot_id);
 void xhci_add_interrupter_(struct xhci_hcd *xhci, unsigned int intr_num);
-void xhci_process_cancelled_tds_(struct xhci_virt_ep *ep);
+void xhci_process_cancelled_tds_(struct xhci_hcd *xhci, struct xhci_virt_ep *ep);
 int xhci_ext_cap_init(struct xhci_hcd *xhci);
 
 int xhci_suspend_(struct xhci_hcd *xhci, bool do_wakeup);
@@ -2369,8 +2349,7 @@ struct xhci_vendor_ops {
 				       struct xhci_virt_device *vdev,
 				       unsigned int ep_index);
 
-	struct xhci_device_context_array *(*alloc_dcbaa)(struct xhci_hcd *xhci,
-							 gfp_t flags);
+	int (*alloc_dcbaa)(struct xhci_hcd *xhci, gfp_t flags);
 	void (*free_dcbaa)(struct xhci_hcd *xhci);
 
 	struct xhci_ring *(*alloc_transfer_ring)(struct xhci_hcd *xhci,

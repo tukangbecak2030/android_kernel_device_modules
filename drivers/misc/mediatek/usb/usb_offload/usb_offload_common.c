@@ -1581,27 +1581,31 @@ static bool xhci_mtk_is_usb_offload_enabled(struct xhci_hcd *xhci,
 	return true;
 }
 
-static struct xhci_device_context_array *xhci_mtk_alloc_dcbaa(struct xhci_hcd *xhci,
-						 gfp_t flags)
+static int xhci_mtk_alloc_dcbaa(struct xhci_hcd *xhci, gfp_t flags)
 {
-	struct xhci_device_context_array *xhci_ctx;
+	size_t size = array_size(sizeof(*xhci->dcbaa.ctx_array),
+				 xhci->max_slots + 1);
 
 	USB_OFFLOAD_MEM_DBG("\n");
 	buf_dcbaa = kzalloc(sizeof(struct usb_offload_buffer), GFP_KERNEL);
-	if (mtk_offload_alloc_mem(buf_dcbaa, sizeof(*xhci_ctx), 64,
+	if (!buf_dcbaa)
+		return -ENOMEM;
+	if (mtk_offload_alloc_mem(buf_dcbaa, size, 64,
 				USB_OFFLOAD_MEM_DRAM_ID, true)) {
 		USB_OFFLOAD_ERR("FAIL to allocate mem for USB Offload DCBAA\n");
-		return NULL;
+		kfree(buf_dcbaa);
+		buf_dcbaa = NULL;
+		return -ENOMEM;
 	}
 
-	xhci_ctx = (struct xhci_device_context_array *) buf_dcbaa->dma_area;
-	xhci_ctx->dma = buf_dcbaa->dma_addr;
-	USB_OFFLOAD_MEM_DBG("#dcbaa vir:%p phy:0x%llx size:%lu\n",
-			xhci_ctx->dev_context_ptrs, xhci_ctx->dma, sizeof(*xhci_ctx));
+	xhci->dcbaa.ctx_array = (__le64 *)buf_dcbaa->dma_area;
+	xhci->dcbaa.dma = buf_dcbaa->dma_addr;
+	USB_OFFLOAD_MEM_DBG("#dcbaa vir:%p phy:0x%llx size:%zu\n",
+			xhci->dcbaa.ctx_array, xhci->dcbaa.dma, size);
 
 	buf_ctx = kzalloc(sizeof(struct usb_offload_buffer) * BUF_CTX_SIZE, GFP_KERNEL);
 
-	return xhci_ctx;
+	return 0;
 }
 
 static void xhci_mtk_free_dcbaa(struct xhci_hcd *xhci)

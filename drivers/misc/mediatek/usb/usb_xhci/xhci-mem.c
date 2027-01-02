@@ -459,14 +459,13 @@ bool xhci_vendor_is_usb_offload_enabled(struct xhci_hcd *xhci,
 	return false;
 }
 
-static struct xhci_device_context_array *xhci_vendor_alloc_dcbaa(
-		struct xhci_hcd *xhci, gfp_t flags)
+static int xhci_vendor_alloc_dcbaa(struct xhci_hcd *xhci, gfp_t flags)
 {
 	struct xhci_vendor_ops *ops = xhci_vendor_get_ops_(xhci);
 
 	if (ops && ops->alloc_dcbaa)
 		return ops->alloc_dcbaa(xhci, flags);
-	return 0;
+	return -ENODEV;
 }
 
 static void xhci_vendor_free_dcbaa(struct xhci_hcd *xhci)
@@ -1006,8 +1005,8 @@ void xhci_free_virt_device_mtk(struct xhci_hcd *xhci, struct xhci_virt_device *d
 
 	/* If device ctx array still points to _this_ device, clear it */
 	if (dev->out_ctx &&
-	    xhci->dcbaa->dev_context_ptrs[slot_id] == cpu_to_le64(dev->out_ctx->dma))
-		xhci->dcbaa->dev_context_ptrs[slot_id] = 0;
+	    xhci->dcbaa.ctx_array[slot_id] == cpu_to_le64(dev->out_ctx->dma))
+		xhci->dcbaa.ctx_array[slot_id] = 0;
 
 	trace_xhci_free_virt_device(dev);
 
@@ -1080,7 +1079,7 @@ static void xhci_free_virt_devices_depth_first(struct xhci_hcd *xhci, int slot_i
 		/* is this a hub device that added a tt_info to the tts list */
 		if (tt_info->slot_id == slot_id) {
 			/* are any devices using this tt_info? */
-			for (i = 1; i < HCS_MAX_SLOTS(xhci->hcs_params1); i++) {
+			for (i = 1; i <= xhci->max_slots; i++) {
 				vdev = xhci->devs[i];
 				if (vdev && (vdev->tt_info == tt_info))
 					xhci_free_virt_devices_depth_first(
@@ -1130,7 +1129,6 @@ int xhci_alloc_virt_device_mtk(struct xhci_hcd *xhci, int slot_id,
 	for (i = 0; i < 31; i++) {
 		dev->eps[i].ep_index = i;
 		dev->eps[i].vdev = dev;
-		dev->eps[i].xhci = xhci;
 		INIT_LIST_HEAD(&dev->eps[i].cancelled_td_list);
 		INIT_LIST_HEAD(&dev->eps[i].bw_endpoint_list);
 	}
@@ -1143,11 +1141,11 @@ int xhci_alloc_virt_device_mtk(struct xhci_hcd *xhci, int slot_id,
 	dev->udev = udev;
 
 	/* Point to output device context in dcbaa. */
-	xhci->dcbaa->dev_context_ptrs[slot_id] = cpu_to_le64(dev->out_ctx->dma);
+	xhci->dcbaa.ctx_array[slot_id] = cpu_to_le64(dev->out_ctx->dma);
 	xhci_dbg(xhci, "Set slot id %d dcbaa entry %p to 0x%llx\n",
 		 slot_id,
-		 &xhci->dcbaa->dev_context_ptrs[slot_id],
-		 le64_to_cpu(xhci->dcbaa->dev_context_ptrs[slot_id]));
+		 &xhci->dcbaa.ctx_array[slot_id],
+		 le64_to_cpu(xhci->dcbaa.ctx_array[slot_id]));
 
 	trace_xhci_alloc_virt_device(dev);
 
@@ -1805,7 +1803,7 @@ static int scratchpad_alloc(struct xhci_hcd *xhci, gfp_t flags)
 	if (!xhci->scratchpad->sp_buffers)
 		goto fail_sp3;
 
-	xhci->dcbaa->dev_context_ptrs[0] = cpu_to_le64(xhci->scratchpad->sp_dma);
+	xhci->dcbaa.ctx_array[0] = cpu_to_le64(xhci->scratchpad->sp_dma);
 	for (i = 0; i < num_sp; i++) {
 		dma_addr_t dma;
 		void *buf = dma_alloc_coherent(dev, xhci->page_size, &dma,
@@ -2063,7 +2061,7 @@ void xhci_mem_cleanup_mtk(struct xhci_hcd *xhci)
 	xhci_dbg_trace(xhci, trace_xhci_dbg_init, "Freed command ring");
 	xhci_cleanup_command_queue_mtk(xhci);
 
-	num_ports = HCS_MAX_PORTS(xhci->hcs_params1);
+	num_ports = xhci->max_ports;
 	for (i = 0; i < num_ports && xhci->rh_bw; i++) {
 		struct xhci_interval_bw_table *bwt = &xhci->rh_bw[i].bw_table;
 		for (j = 0; j < XHCI_MAX_INTERVAL; j++) {
@@ -2073,8 +2071,12 @@ void xhci_mem_cleanup_mtk(struct xhci_hcd *xhci)
 		}
 	}
 
-	for (i = HCS_MAX_SLOTS(xhci->hcs_params1); i > 0; i--)
-		xhci_free_virt_devices_depth_first(xhci, i);
+	if (xhci->devs) {
+		for (i = xhci->max_slots; i > 0; i--)
+			xhci_free_virt_devices_depth_first(xhci, i);
+		kfree(xhci->devs);
+		xhci->devs = NULL;
+	}
 
 	dma_pool_destroy(xhci->segment_pool);
 	xhci->segment_pool = NULL;
@@ -2101,12 +2103,13 @@ void xhci_mem_cleanup_mtk(struct xhci_hcd *xhci)
 
 	if (xhci_vendor_is_usb_offload_enabled(xhci, NULL, 0)) {
 		xhci_vendor_free_dcbaa(xhci);
-	} else {
-		if (xhci->dcbaa)
-			dma_free_coherent(dev, sizeof(*xhci->dcbaa),
-					xhci->dcbaa, xhci->dcbaa->dma);
+	} else if (xhci->dcbaa.ctx_array) {
+		dma_free_coherent(dev,
+				  array_size(sizeof(*xhci->dcbaa.ctx_array),
+					     xhci->max_slots + 1),
+				  xhci->dcbaa.ctx_array, xhci->dcbaa.dma);
 	}
-	xhci->dcbaa = NULL;
+	xhci->dcbaa.ctx_array = NULL;
 
 	scratchpad_free(xhci);
 
@@ -2314,7 +2317,7 @@ static void xhci_create_rhub_port_array(struct xhci_hcd *xhci,
 	if (!rhub->ports)
 		return;
 
-	for (i = 0; i < HCS_MAX_PORTS(xhci->hcs_params1); i++) {
+	for (i = 0; i < xhci->max_ports; i++) {
 		if (xhci->hw_ports[i].rhub != rhub ||
 		    xhci->hw_ports[i].hcd_portnum == DUPLICATE_ENTRY)
 			continue;
@@ -2343,7 +2346,7 @@ static int xhci_setup_port_arrays(struct xhci_hcd *xhci, gfp_t flags)
 	u32 cap_start;
 	struct device *dev = xhci_to_hcd(xhci)->self.sysdev;
 
-	num_ports = HCS_MAX_PORTS(xhci->hcs_params1);
+	num_ports = xhci->max_ports;
 	xhci->hw_ports = kcalloc_node(num_ports, sizeof(*xhci->hw_ports),
 				flags, dev_to_node(dev));
 	if (!xhci->hw_ports)
@@ -2563,25 +2566,31 @@ EXPORT_SYMBOL_GPL(xhci_create_secondary_interrupter_);
 int xhci_mem_init_mtk(struct xhci_hcd *xhci, gfp_t flags)
 {
 	struct device	*dev = xhci_to_hcd(xhci)->self.sysdev;
-	dma_addr_t	dma;
+
+	xhci->devs = kcalloc_node(xhci->max_slots + 1, sizeof(*xhci->devs),
+				  flags, dev_to_node(dev));
+	if (!xhci->devs)
+		goto fail;
 
 	/*
 	 * xHCI section 5.4.6 - Device Context array must be
 	 * "physically contiguous and 64-byte (cache line) aligned".
 	 */
 	if (xhci_vendor_is_usb_offload_enabled(xhci, NULL, 0)) {
-		xhci->dcbaa = xhci_vendor_alloc_dcbaa(xhci, flags);
-		if (!xhci->dcbaa)
+		if (xhci_vendor_alloc_dcbaa(xhci, flags))
 			goto fail;
 	} else {
-		xhci->dcbaa = dma_alloc_coherent(dev, sizeof(*xhci->dcbaa), &dma, flags);
-		if (!xhci->dcbaa)
+		xhci->dcbaa.ctx_array =
+			dma_alloc_coherent(dev,
+					   array_size(sizeof(*xhci->dcbaa.ctx_array),
+						      xhci->max_slots + 1),
+					   &xhci->dcbaa.dma, flags);
+		if (!xhci->dcbaa.ctx_array)
 			goto fail;
-		xhci->dcbaa->dma = dma;
 	}
 	xhci_dbg_trace(xhci, trace_xhci_dbg_init,
 		       "Device context base array address = 0x%pad (DMA), %p (virt)",
-		       &xhci->dcbaa->dma, xhci->dcbaa);
+		       &xhci->dcbaa.dma, xhci->dcbaa.ctx_array);
 
 	/*
 	 * Initialize the ring segment pool.  The ring must be a contiguous
