@@ -178,7 +178,7 @@ static int mt6899_mt6368_spk_amp_event(struct snd_soc_dapm_widget *w,
 					int event)
 {
 	struct snd_soc_dapm_context *dapm = w->dapm;
-	struct snd_soc_card *card = dapm->card;
+	struct snd_soc_card *card = snd_soc_dapm_to_card(dapm);
 
 #if IS_ENABLED(CONFIG_SND_SOC_MTK_AUTO_AUDIO)
 	struct snd_soc_pcm_runtime *rtd = snd_soc_get_pcm_runtime(card, &card->dai_link[0]);
@@ -440,7 +440,7 @@ static int mt6899_mt6368_init(struct snd_soc_pcm_runtime *rtd)
 	struct mt6899_afe_private *afe_priv = afe->platform_priv;
 	struct snd_soc_component *codec_component =
 		snd_soc_rtdcom_lookup(rtd, CODEC_MT6368_NAME);
-	struct snd_soc_dapm_context *dapm = &rtd->card->dapm;
+	struct snd_soc_dapm_context *dapm = snd_soc_card_to_dapm(rtd->card);
 	struct mt6368_codec_ops ops;
 
 	/* set dc component callback function for codec */
