@@ -34,7 +34,6 @@
 
 static u32 mrdump_ka_done;
 
-static unsigned long *mrdump_ka;
 static int *mrdump_ko;
 static unsigned int _mrdump_kns;
 static u8 *mrdump_kn;
