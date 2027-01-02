@@ -107,8 +107,13 @@ static void aw_unregister_component_wrapper(struct device *dev)
 	snd_soc_unregister_component_by_driver(dev, NULL);
 }
 
+static aw_snd_soc_codec_t *aw_kcontrol_component(struct snd_kcontrol *kcontrol)
+{
+	return snd_kcontrol_chip(kcontrol);
+}
+
 static struct aw_componet_codec_ops aw_componet_codec_ops = {
-	.kcontrol_codec = snd_soc_kcontrol_component,
+	.kcontrol_codec = aw_kcontrol_component,
 	.codec_get_drvdata = snd_soc_component_get_drvdata,
 	.add_codec_controls = snd_soc_add_component_controls,
 	.unregister_codec = aw_unregister_component_wrapper,
@@ -1405,7 +1410,7 @@ static void aw882xx_add_widgets(struct aw882xx *aw882xx)
 	struct snd_soc_dapm_widget *aw_widgets = NULL;
 	struct snd_soc_dapm_route *aw_route = NULL;
 #ifdef AW_KERNEL_VER_OVER_4_19_1
-	struct snd_soc_dapm_context *dapm = snd_soc_component_get_dapm(aw882xx->codec);
+	struct snd_soc_dapm_context *dapm = snd_soc_component_to_dapm(aw882xx->codec);
 #else
 	struct snd_soc_dapm_context *dapm = snd_soc_codec_get_dapm(aw882xx->codec);
 #endif

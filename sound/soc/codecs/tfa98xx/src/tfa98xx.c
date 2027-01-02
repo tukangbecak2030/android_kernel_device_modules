@@ -1139,7 +1139,7 @@ static int tfa98xx_get_profile(struct snd_kcontrol *kcontrol,
 static int tfa98xx_set_profile(struct snd_kcontrol *kcontrol,
 	struct snd_ctl_elem_value *ucontrol)
 {
-	struct snd_soc_component *codec = snd_soc_kcontrol_component(kcontrol);
+	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
 	struct tfa98xx *tfa98xx = snd_soc_component_get_drvdata(codec);
 
 	int change = 0;
@@ -1614,7 +1614,7 @@ static void tfa98xx_add_widgets(struct tfa98xx *tfa98xx)
 	unsigned int num_dapm_widgets =
 		ARRAY_SIZE(tfa98xx_dapm_widgets_common);
 
-	dapm = snd_soc_component_get_dapm(tfa98xx->codec);
+	dapm = snd_soc_component_to_dapm(tfa98xx->codec);
 	widgets = devm_kzalloc(&tfa98xx->i2c->dev,
 		sizeof(struct snd_soc_dapm_widget) *
 		ARRAY_SIZE(tfa98xx_dapm_widgets_common),
