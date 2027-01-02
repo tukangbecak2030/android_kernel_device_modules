@@ -2317,7 +2317,7 @@ static const struct drm_mode_config_funcs mtk_drm_mode_config_funcs = {
 	.fb_create = mtk_drm_mode_fb_create,
 	.atomic_check = mtk_atomic_check,
 	.atomic_commit = mtk_atomic_commit,
-	.atomic_state_alloc = mtk_drm_atomic_state_alloc,
+	.atomic_state_alloc = mtk_drm_atomic_commit_alloc,
 	.atomic_state_free = mtk_atomic_state_put,
 };
 

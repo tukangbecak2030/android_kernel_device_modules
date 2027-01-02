@@ -931,6 +931,8 @@ void lpm_logger_deinit(void)
 	int idx = 0;
 	struct lpm_logger_fired_info *info = &lpm_logger_fired;
 
+	unregister_syscore(&lpm_suspend_save_sleep_info_syscore_ops_syscore);
+
 	if (lpm_logger_workqueue) {
 		flush_workqueue(lpm_logger_workqueue);
 		destroy_workqueue(lpm_logger_workqueue);

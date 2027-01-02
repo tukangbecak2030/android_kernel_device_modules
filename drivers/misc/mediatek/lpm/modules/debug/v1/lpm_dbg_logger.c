@@ -541,6 +541,8 @@ void lpm_logger_deinit(void)
 	int idx = 0;
 	struct lpm_logger_fired_info *info = &lpm_logger_fired;
 
+	unregister_syscore(&lpm_suspend_save_sleep_info_syscore_ops_syscore);
+
 	spm_cond_deinit();
 
 	node = of_find_compatible_node(NULL, NULL,

@@ -3345,18 +3345,29 @@ static int mtk_iommu_hw_suspend(struct device *dev)
 
 static void mtk_iommu_apu_replay(struct mtk_iommu_data *data)
 {
+	unsigned int tab_id = data->plat_data->tab_id;
+	int ret;
+
+	mutex_lock(&init_mutexs[tab_id]);
 	if (!data->m4u_dom ||
 	    readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR) ==
 		    data->m4u_dom->cfg.arm_v7s_cfg.ttbr)
-		return;
+		goto out_unlock;
 
-	mtk_iommu_hw_init(data);
+	ret = mtk_iommu_hw_init(data);
+	if (ret) {
+		dev_err(data->dev, "APU IOMMU replay hw_init failed: %d\n", ret);
+		goto out_unlock;
+	}
+
 	writel(data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
 	       data->base + REG_MMU_PT_BASE_ADDR);
 	pr_info("%s, (%d,%d) pgtable:0x%x -- 0x%x\n", __func__,
 		data->plat_data->iommu_type, data->plat_data->iommu_id,
 		data->m4u_dom->cfg.arm_v7s_cfg.ttbr,
 		readl_relaxed(data->base + REG_MMU_PT_BASE_ADDR));
+out_unlock:
+	mutex_unlock(&init_mutexs[tab_id]);
 }
 
 static int mtk_iommu_hw_resume(struct device *dev)

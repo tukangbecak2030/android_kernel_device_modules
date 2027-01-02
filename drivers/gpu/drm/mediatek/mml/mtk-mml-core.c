@@ -2532,7 +2532,7 @@ void mml_core_init_config(struct mml_frame_config *cfg)
 	mutex_init(&cfg->pipe_mutex);
 	mutex_init(&cfg->hist_div_mutex);
 	/* create work_thread 0, wait thread */
-	cfg->wq_done = alloc_ordered_workqueue("mml_done", WORK_CPU_UNBOUND | WQ_HIGHPRI);
+	cfg->wq_done = alloc_ordered_workqueue("mml_done", WQ_UNBOUND | WQ_HIGHPRI);
 }
 
 void mml_core_deinit_config(struct mml_frame_config *cfg)
