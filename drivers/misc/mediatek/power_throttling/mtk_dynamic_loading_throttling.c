@@ -677,4 +677,5 @@ vseq_module_platform_driver(dynamic_loading_throttling_driver);
 
 MODULE_AUTHOR("Wen Su <Wen.Su@mediatek.com>");
 MODULE_DESCRIPTION("MTK dynamic loading throttling driver");
+MODULE_IMPORT_NS("IIO_CONSUMER");
 MODULE_LICENSE("GPL");
