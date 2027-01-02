@@ -886,7 +886,7 @@ static void pgboost_periodic_work_handler(struct work_struct *work)
 	if (allow_periodicity != 0)
 		periodic_pgboost();
 
-	queue_delayed_work(system_unbound_wq, &pgboost_periodic_work,
+	queue_delayed_work(system_dfl_wq, &pgboost_periodic_work,
 			(unsigned long)period_intval * HZ);
 }
 
@@ -983,7 +983,7 @@ static void pgboost_mm_page_free(void *ignore, struct page *page, unsigned int o
 		tmp = atomic_long_add_return(1 << order, &pgs_violate_ranks);
 		if (tmp >= LEAST_TOTAL_PGS) {
 			atomic_long_set(&pgs_violate_ranks, 0);
-			queue_delayed_work(system_unbound_wq, &pgboost_work, 0);
+			queue_delayed_work(system_dfl_wq, &pgboost_work, 0);
 #ifdef DEBUG_PGBOOST_ENABLED
 			ttr = atomic_inc_return(&triggered);
 			PGBOOST_DEBUG("%s: ...triggered(%d)\n", __func__, ttr);
@@ -1228,7 +1228,7 @@ static void __init pgboost_init(void)
 
 	/* Initialize & start the delayed work with periodicity */
 	INIT_DELAYED_WORK(&pgboost_periodic_work, pgboost_periodic_work_handler);
-	queue_delayed_work(system_unbound_wq, &pgboost_periodic_work,
+	queue_delayed_work(system_dfl_wq, &pgboost_periodic_work,
 			(unsigned long)period_intval * HZ);
 
 	/* Initialize the delayed work */
