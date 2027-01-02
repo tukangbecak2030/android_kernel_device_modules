@@ -459,7 +459,7 @@ static void _MTKGPUQoS_init(void)
 		pr_info("@%s: Failed to find gpu_qos node\n", __func__);
 	else {
 		/* check and get qos mode & value by getting qos-mode & qos-value property */
-		enable_mode = of_property_read_bool(gpu_bm_node, "qos-mode");
+		enable_mode = of_property_present(gpu_bm_node, "qos-mode");
 		if (likely(enable_mode)) {
 			of_property_read_u32(gpu_bm_node, "qos-mode", &g_mode);
 			of_property_read_u32(gpu_bm_node, "qos-value", &g_value);
