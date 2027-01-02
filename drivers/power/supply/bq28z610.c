@@ -2939,7 +2939,8 @@ ssize_t fg_verify_digest_store(struct device *dev, struct device_attribute *attr
 	char kbuf[70] = {0};
 
 	memset(kbuf, 0, sizeof(kbuf));
-	strncpy(kbuf, buf, count - 1);
+	if (count > 1)
+		strscpy(kbuf, buf, min(count, sizeof(kbuf)));
 	fg_stringtohex(kbuf, random, &i);
 	if (bq->device_name == BQ_FG_BQ27Z561 || bq->device_name == BQ_FG_NFG1000A || bq->device_name == BQ_FG_NFG1000B)
 		fg_sha256_auth(bq, random, RANDOM_CHALLENGE_LEN_BQ27Z561);
@@ -3227,7 +3228,7 @@ static ssize_t fg_store_ui_soh(struct device *dev, struct device_attribute *attr
 
 	// fg_err("%s raw data : %s \n", __func__, buf);
 	memset(t_data, 0, sizeof(t_data));
-	strncpy(t_data, buf, count);
+	strscpy(t_data, buf, min_t(size_t, count, sizeof(t_data) - 1) + 1);
 	fg_err("%s t_data : %s\n", __func__, t_data);
 
 	qchar = t_data;
