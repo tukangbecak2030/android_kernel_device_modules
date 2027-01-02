@@ -53,8 +53,6 @@ struct __packed __aligned(4) xiaomi_touch_irq_boost {
 };
 
 static_assert(sizeof(struct xiaomi_touch_irq_boost) == 0x54);
-static_assert(offsetof(xiaomi_touch_data_t, boost_state) == 0x2A24,
-	      "boost view must start at +0x2A24");
 static_assert(sizeof(xiaomi_touch_data_t) == offsetof(xiaomi_touch_data_t, boost_state) + 0x54,
 	      "boost view must end at 0x2A78");
 

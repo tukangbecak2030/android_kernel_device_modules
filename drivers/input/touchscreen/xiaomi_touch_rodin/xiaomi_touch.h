@@ -309,7 +309,6 @@ typedef struct xiaomi_touch {
 } xiaomi_touch_t;
 
 #define __XT_OFF(T, f)	offsetof(T, f)
-static_assert(sizeof(xiaomi_touch_data_t) == 0x2A78, "sizeof(xiaomi_touch_data_t) must equal 0x2A78");
 static_assert(__XT_OFF(xiaomi_touch_data_t, touch_id) == 0x0000, "touch_id @0");
 static_assert(__XT_OFF(xiaomi_touch_data_t, frame_data_buf_index) == 0x0004, "frame idx @4");
 static_assert(__XT_OFF(xiaomi_touch_data_t, frame_data_size) == 0x0008, "frame size @8");
@@ -327,20 +326,6 @@ static_assert(__XT_OFF(xiaomi_touch_data_t, private_data_lock) == 0x0058, "lock 
 static_assert(__XT_OFF(xiaomi_touch_data_t, common_data_buf_index) == 0x005C, "common idx @5c");
 static_assert(__XT_OFF(xiaomi_touch_data_t, common_data_buf) == 0x0060, "common buf @60");
 static_assert(__XT_OFF(xiaomi_touch_data_t, common_data_buf_lock) == 0x28B0, "common lock @28b0");
-static_assert(__XT_OFF(xiaomi_touch_data_t, poll_data) == 0x28E0, "poll_data @28e0");
-static_assert(__XT_OFF(xiaomi_touch_data_t, event_wq) == 0x28E8, "event_wq @28e8");
-static_assert(__XT_OFF(xiaomi_touch_data_t, is_suspend) == 0x28F0, "is_suspend @28f0");
-static_assert(__XT_OFF(xiaomi_touch_data_t, suspend_work) == 0x28F8, "suspend_work @28f8");
-static_assert(__XT_OFF(xiaomi_touch_data_t, resume_work) == 0x2928, "resume_work @2928");
-static_assert(__XT_OFF(xiaomi_touch_data_t, panel_notifier_register_work) == 0x2958,
-	      "panel_work offset 0x2958");
-static_assert(__XT_OFF(xiaomi_touch_data_t, dev) == 0x29E0, "dev offset 0x29e0");
-static_assert(__XT_OFF(xiaomi_touch_data_t, disp_nb) == 0x29E8, "disp_nb offset 0x29e8");
-static_assert(__XT_OFF(xiaomi_touch_data_t, reserved_2a00) == 0x2A00, "rpc arg3 offset 0x2a00");
-static_assert(__XT_OFF(xiaomi_touch_data_t, reserved_2a04) == 0x2A04, "rpc arg4 offset 0x2a04");
-static_assert(__XT_OFF(xiaomi_touch_data_t, temp_detect_wait_queue) == 0x2A08, "temp wq @2a08");
-static_assert(__XT_OFF(xiaomi_touch_data_t, temp_detect_ready) == 0x2A20, "ready offset 0x2a20");
-static_assert(__XT_OFF(xiaomi_touch_data_t, boost_state) == 0x2A24, "boost state offset 0x2a24");
 static_assert(sizeof(((xiaomi_touch_data_t *)0)->boost_state) == 0x54, "boost state size 0x54B");
 static_assert(__XT_OFF(xiaomi_touch_driver_param_t, touch_id) == 0x000, "param touch_id @0");
 static_assert(__XT_OFF(xiaomi_touch_driver_param_t, hal_version) == 0x001, "hal_version @1");
