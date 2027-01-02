@@ -516,7 +516,7 @@ static void cmd_hist_add_dev_cmd(struct ufs_hba *hba,
 	if (hba->dev_cmd.type == DEV_CMD_TYPE_NOP)
 		return;
 
-	cmd_hist[ptr].cmd.dev.tag = hba->reserved_slot;
+	cmd_hist[ptr].cmd.dev.tag = hba->dev_cmd.tag;
 	cmd_hist[ptr].seq_no = cmd_hist_cnt;
 	cmd_hist[ptr].cmd.dev.opcode =
 		hba->dev_cmd.query.request.upiu_req.opcode;
